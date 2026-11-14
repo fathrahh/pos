@@ -1,151 +1,370 @@
 <script lang="ts">
   import type { ProductItem } from '../../types';
-  import { formatIDR } from '../../data/mock';
-  import StatusBadge from './StatusBadge.svelte';
+  import { calculateMarginPercent, deriveStockStatus, formatIDR } from '../../data/mock';
+  import Button from '../atoms/Button.svelte';
+  import Badge from '../atoms/Badge.svelte';
+  import Chip from '../atoms/Chip.svelte';
+  import InputField from '../atoms/InputField.svelte';
+  import ProductThumb from '../atoms/ProductThumb.svelte';
+  import PageHeader from '../molecules/PageHeader.svelte';
+  import SearchInput from '../molecules/SearchInput.svelte';
+  import SegmentedControl from '../molecules/SegmentedControl.svelte';
+  import DataListRow from '../molecules/DataListRow.svelte';
+  import ImageUploadField from '../molecules/ImageUploadField.svelte';
+  import MarginPreview from '../molecules/MarginPreview.svelte';
+  import ActionDrawer from '../organisms/ActionDrawer.svelte';
+  import { Plus, Pencil } from '@lucide/svelte';
 
-  let { products }: { products: ProductItem[] } = $props();
-</script>
+  let {
+    products,
+    onSaveProduct
+  }: {
+    products: ProductItem[];
+    onSaveProduct: (item: ProductItem) => void;
+  } = $props();
 
-<div class="full-content-card">
-  <div class="card-header-bar">
-    <div>
-      <h2 class="card-section-title">Katalog Produk & Snapshot HPP</h2>
-      <p class="card-section-sub">Atur harga retail, kontrol HPP per cabang, dan pantau margin laba per item.</p>
-    </div>
-    <div class="btn-group">
-      <button type="button" class="btn-primary-sm">+ Tambah Produk Baru</button>
-    </div>
-  </div>
+  type StatusFilter = 'all' | 'active' | 'low' | 'out';
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>Menu</th>
-        <th>Kategori</th>
-        <th class="th-right">HPP Bahan Baku</th>
-        <th class="th-right">Harga Jual Retail</th>
-        <th class="th-right">Margin Laba</th>
-        <th>Status Stok</th>
-        <th class="th-right">Aksi</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each products as p (p.id)}
-        <tr>
-          <td><strong>{p.name}</strong></td>
-          <td><span class="badge-category">{p.category}</span></td>
-          <td class="td-right num">{formatIDR(p.cogs)}</td>
-          <td class="td-right num"><strong>{formatIDR(p.price)}</strong></td>
-          <td class="td-right num text-accent">{p.margin}</td>
-          <td>
-            <StatusBadge
-              status={p.status}
-              text={p.status === 'out' ? 'Habis' : p.status === 'low' ? `Sisa ${p.stock}` : `${p.stock} porsi`}
-            />
-          </td>
-          <td class="td-right">
-            <button type="button" class="btn-action-link">Ubah Harga</button>
-          </td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
+  const statusFilterItems: ReadonlyArray<{ key: StatusFilter; label: string }> = [
+    { key: 'all', label: 'Semua' },
+    { key: 'active', label: 'Aman' },
+    { key: 'low', label: 'Menipis' },
+    { key: 'out', label: 'Habis' }
+  ];
 
-<style>
-  .full-content-card {
-    background-color: #ffffff;
-    border: 1px solid var(--gray-2);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
-    padding: 1.25rem;
+  const categoryOptions = [
+    { value: 'Kopi Susu', label: 'Kopi Susu' },
+    { value: 'Kopi Hitam', label: 'Kopi Hitam' },
+    { value: 'Non-Coffee', label: 'Non-Coffee' },
+    { value: 'Pastry', label: 'Pastry' }
+  ];
+
+  let searchQuery = $state('');
+  let statusFilter = $state<StatusFilter>('all');
+
+  let drawerOpen = $state(false);
+  let editingId = $state<string | null>(null);
+  let formName = $state('');
+  let formCategory = $state('Kopi Susu');
+  let formCogs = $state(10000);
+  let formPrice = $state(25000);
+  let formStock = $state(50);
+  let formImageUrl = $state<string | undefined>(undefined);
+
+  const filteredProducts = $derived(
+    products.filter((p) => {
+      const q = searchQuery.trim().toLowerCase();
+      const matchesQuery =
+        !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+      const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
+      return matchesQuery && matchesStatus;
+    })
+  );
+
+  const previewMargin = $derived(calculateMarginPercent(Number(formPrice), Number(formCogs)));
+
+  function openCreateDrawer() {
+    editingId = null;
+    formName = '';
+    formCategory = 'Kopi Susu';
+    formCogs = 10000;
+    formPrice = 25000;
+    formStock = 50;
+    formImageUrl = undefined;
+    drawerOpen = true;
   }
 
-  .card-header-bar {
+  function openEditDrawer(item: ProductItem) {
+    editingId = item.id;
+    formName = item.name;
+    formCategory = item.category;
+    formCogs = item.cogs;
+    formPrice = item.price;
+    formStock = item.stock;
+    formImageUrl = item.imageUrl;
+    drawerOpen = true;
+  }
+
+  function handleSave(e: SubmitEvent) {
+    e.preventDefault();
+    const cleanName = formName.trim();
+    if (!cleanName) return;
+    const cogs = Math.max(0, Math.round(Number(formCogs) || 0));
+    const price = Math.max(0, Math.round(Number(formPrice) || 0));
+    const stock = Math.max(0, Math.round(Number(formStock) || 0));
+
+    onSaveProduct({
+      id: editingId ?? `prd-${Date.now().toString(36)}`,
+      name: cleanName,
+      category: formCategory,
+      cogs,
+      price,
+      margin: calculateMarginPercent(price, cogs),
+      stock,
+      status: deriveStockStatus(stock),
+      imageUrl: formImageUrl
+    });
+    drawerOpen = false;
+  }
+</script>
+
+<div class="products-page">
+  <PageHeader
+    title="Katalog Produk"
+    subtitle="Atur harga jual retail, HPP bahan baku (COGS), dan stok per menu."
+  >
+    {#snippet action()}
+      <Button variant="primary" onclick={openCreateDrawer}>
+        <Plus size={15} strokeWidth={2.4} />
+        <span>Tambah Produk</span>
+      </Button>
+    {/snippet}
+  </PageHeader>
+
+  <section class="bento-card" aria-label="Katalog Produk dan HPP">
+    <div class="toolbar-row">
+      <div class="toolbar-search">
+        <SearchInput
+          bind:value={searchQuery}
+          placeholder="Cari nama menu atau kategori..."
+          ariaLabel="Cari produk"
+        />
+      </div>
+
+      <SegmentedControl
+        items={statusFilterItems}
+        bind:value={statusFilter}
+        ariaLabel="Filter status stok"
+        class="filter-segment"
+      />
+    </div>
+
+    <div class="bento-table-wrap">
+      <table class="bento-table">
+        <thead>
+          <tr>
+            <th>Menu</th>
+            <th>Kategori</th>
+            <th class="th-right">HPP Bahan Baku</th>
+            <th class="th-right">Harga Jual</th>
+            <th class="th-right">Margin Laba</th>
+            <th>Status Stok</th>
+            <th class="th-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each filteredProducts as p (p.id)}
+            <tr>
+              <td>
+                <div class="menu-name-cell">
+                  <ProductThumb src={p.imageUrl} alt={p.name} size="sm" />
+                  <strong>{p.name}</strong>
+                </div>
+              </td>
+              <td><Chip text={p.category} /></td>
+              <td class="td-right bento-num">{formatIDR(p.cogs)}</td>
+              <td class="td-right bento-num"><strong>{formatIDR(p.price)}</strong></td>
+              <td class="td-right bento-num margin-val">{p.margin}</td>
+              <td>
+                <Badge
+                  status={p.status}
+                  text={p.status === 'out' ? 'Habis' : p.status === 'low' ? `Sisa ${p.stock}` : `${p.stock} porsi`}
+                />
+              </td>
+              <td class="td-right">
+                <Button variant="link" onclick={() => openEditDrawer(p)}>
+                  <Pencil size={12} strokeWidth={2.1} />
+                  <span>Ubah</span>
+                </Button>
+              </td>
+            </tr>
+          {:else}
+            <tr>
+              <td colspan="7" class="empty-cell">Tidak ada menu yang cocok dengan filter.</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bento-mobile-list">
+      {#each filteredProducts as p (p.id)}
+        <DataListRow title={p.name} meta={`${p.category} · HPP ${formatIDR(p.cogs)} · ${p.margin}`}>
+          {#snippet thumbnail()}
+            <ProductThumb src={p.imageUrl} alt={p.name} size="md" />
+          {/snippet}
+
+          {#snippet trailing()}
+            <div class="mobile-right-col">
+              <strong class="bento-num mobile-price-val">{formatIDR(p.price)}</strong>
+              <Badge
+                status={p.status}
+                text={p.status === 'out' ? 'Habis' : p.status === 'low' ? `Sisa ${p.stock}` : `${p.stock} porsi`}
+              />
+            </div>
+          {/snippet}
+
+          {#snippet action()}
+            <Button
+              variant="icon"
+              onclick={() => openEditDrawer(p)}
+              ariaLabel={`Ubah ${p.name}`}
+              title="Ubah harga & stok"
+            >
+              <Pencil size={14} strokeWidth={2} />
+            </Button>
+          {/snippet}
+        </DataListRow>
+      {:else}
+        <div class="empty-mobile">Tidak ada menu yang cocok dengan filter.</div>
+      {/each}
+    </div>
+  </section>
+</div>
+
+<ActionDrawer
+  bind:open={drawerOpen}
+  title={editingId ? 'Ubah Harga & Stok Menu' : 'Tambah Produk Baru'}
+  subtitle="Margin laba kotor otomatis dihitung dari selisih harga jual dan HPP."
+  onClose={() => (drawerOpen = false)}
+>
+  <form onsubmit={handleSave} class="drawer-form">
+    <ImageUploadField
+      id="prd-image"
+      label="Foto Menu"
+      bind:value={formImageUrl}
+      alt={formName || 'Preview menu'}
+    />
+
+    <InputField
+      id="prd-name"
+      label="Nama Menu"
+      bind:value={formName}
+      required
+      placeholder="Contoh: Caramel Macchiato"
+    />
+
+    <div class="form-grid-2">
+      <InputField
+        id="prd-cat"
+        label="Kategori"
+        type="select"
+        options={categoryOptions}
+        bind:value={formCategory}
+      />
+
+      <InputField
+        id="prd-stock"
+        label="Stok Tersedia"
+        type="number"
+        min={0}
+        tabular
+        bind:value={formStock}
+        required
+      />
+    </div>
+
+    <div class="form-grid-2">
+      <InputField
+        id="prd-cogs"
+        label="HPP / COGS (Rp)"
+        type="number"
+        min={0}
+        step={500}
+        tabular
+        bind:value={formCogs}
+        required
+      />
+
+      <InputField
+        id="prd-price"
+        label="Harga Jual (Rp)"
+        type="number"
+        min={0}
+        step={500}
+        tabular
+        bind:value={formPrice}
+        required
+      />
+    </div>
+
+    <MarginPreview label="Estimasi Gross Margin:" value={previewMargin} />
+
+    <div class="drawer-actions">
+      <Button variant="subtle" onclick={() => (drawerOpen = false)}>Batal</Button>
+      <Button type="submit" variant="primary">
+        {editingId ? 'Simpan Perubahan' : 'Tambahkan Produk'}
+      </Button>
+    </div>
+  </form>
+</ActionDrawer>
+
+<style>
+  .products-page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toolbar-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.25rem;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
   }
 
-  .card-section-title {
-    margin: 0 0 0.25rem 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
+  .toolbar-search {
+    flex: 1;
+    min-width: 220px;
+    max-width: 340px;
   }
 
-  .card-section-sub {
-    margin: 0;
-    font-size: 0.75rem;
-    color: var(--gray-6);
+  .margin-val {
+    color: var(--status-ok-fg);
+    font-weight: 700;
   }
 
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8125rem;
+  .menu-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
   }
 
-  .data-table th {
-    text-align: left;
-    padding: 0.625rem 0.75rem;
-    font-weight: 600;
-    color: var(--gray-6);
-    border-bottom: 1px solid var(--gray-2);
-    font-size: 0.75rem;
+  .empty-cell,
+  .empty-mobile {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--ink-muted);
+    font-size: var(--text-body);
   }
 
-  .data-table td {
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--gray-1);
-    color: var(--gray-9);
+  .mobile-right-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
   }
 
-  .data-table tr:hover td {
-    background-color: var(--gray-0);
+  .mobile-price-val {
+    font-size: var(--text-body);
+    font-weight: 700;
+    color: var(--ink);
   }
 
-  .th-right, .td-right {
-    text-align: right;
-  }
+  @media (max-width: 639px) {
+    .toolbar-search {
+      max-width: 100%;
+      min-width: 100%;
+    }
 
-  .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
+    :global(.filter-segment) {
+      width: 100%;
+    }
 
-  .text-accent {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .badge-category {
-    background-color: var(--gray-1);
-    color: var(--gray-7);
-    padding: 0.2rem 0.5rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.6875rem;
-    font-weight: 500;
-  }
-
-  .btn-primary-sm {
-    background-color: var(--accent);
-    color: var(--on-accent);
-    border: none;
-    padding: 0.45rem 0.875rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .btn-action-link {
-    background: none;
-    border: none;
-    color: var(--accent);
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.75rem;
+    :global(.filter-segment .segment-btn) {
+      padding: 0 0.35rem;
+    }
   }
 </style>

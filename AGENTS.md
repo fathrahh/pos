@@ -125,6 +125,7 @@ services/api/
 Location: `apps/web/`
 
 - **Svelte 5 Syntax:** Use Runes (`$state`, `$derived`, `$props`, `$effect`). Do not use deprecated Svelte 4 reactivity (`let count = 0; $: double = count * 2`).
+- **Design System:** Follow [`DESIGN.md`](DESIGN.md) (Wise Fintech Clarity tokens, `Archivo` + `Inter` typography with `"calt"` / `"tnum"`, ring borders, and responsive mobile-first layouts).
 - **Mode:** Pure Client-Side Application (SPA). Data fetching happens in client `onMount` or event handlers, communicating via standard REST JSON.
 - **No FE Unit Tests:** Per project requirement, testing effort is focused on backend logic (money, transactions, tenant isolation).
 

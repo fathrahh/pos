@@ -1,23 +1,30 @@
 <script lang="ts">
-  import type { FlowState, NavSection } from './lib/types';
+  import type { FlowState, NavSection, OutletItem, PackageItem, ProductItem, VoucherItem } from './lib/types';
   import { mockProducts, mockVouchers, mockPackages, mockOutlets } from './lib/data/mock';
   import { parseRoute, buildPath } from './lib/router';
 
   import AuthScreen from './lib/components/auth/AuthScreen.svelte';
-  import Sidebar from './lib/components/dashboard/Sidebar.svelte';
-  import Topbar from './lib/components/dashboard/Topbar.svelte';
+  import Sidebar from './lib/components/organisms/Sidebar.svelte';
+  import Topbar from './lib/components/organisms/Topbar.svelte';
   import OverviewView from './lib/components/dashboard/OverviewView.svelte';
   import ProductsView from './lib/components/dashboard/ProductsView.svelte';
   import PackagesView from './lib/components/dashboard/PackagesView.svelte';
   import VouchersView from './lib/components/dashboard/VouchersView.svelte';
   import OutletsView from './lib/components/dashboard/OutletsView.svelte';
 
-  // Parse initial route including ?redirect=...
   const initial = parseRoute(window.location.pathname, window.location.search);
   let currentStep = $state<FlowState>(initial.step);
   let activeNav = $state<NavSection>(initial.nav);
   let redirectTarget = $state<string | undefined>(initial.redirectUrl);
   let selectedOutlet = $state('all');
+  let mobileNavOpen = $state(false);
+  let sidebarCollapsed = $state(false);
+  let globalSearch = $state('');
+
+  let products = $state<ProductItem[]>([...mockProducts]);
+  let vouchers = $state<VoucherItem[]>([...mockVouchers]);
+  let packages = $state<PackageItem[]>([...mockPackages]);
+  let outlets = $state<OutletItem[]>([...mockOutlets]);
 
   function navigate(step: FlowState, nav: NavSection = 'overview', redirect?: string) {
     currentStep = step;
@@ -41,7 +48,6 @@
   }
 
   function handleLogout() {
-    // Simpan path aktif saat ini sebagai param ?redirect=...
     const currentDashboardPath = buildPath('DASHBOARD', activeNav);
     navigate('LOGIN', 'overview', currentDashboardPath);
   }
@@ -53,10 +59,44 @@
     redirectTarget = route.redirectUrl;
   }
 
-  const products = $state.raw(mockProducts);
-  const vouchers = $state.raw(mockVouchers);
-  const packages = $state.raw(mockPackages);
-  const outlets = $state.raw(mockOutlets);
+  function handleSaveProduct(item: ProductItem) {
+    const idx = products.findIndex((p) => p.id === item.id);
+    if (idx >= 0) {
+      products[idx] = item;
+    } else {
+      products = [item, ...products];
+    }
+  }
+
+  function handleSavePackage(pkg: PackageItem) {
+    const idx = packages.findIndex((p) => p.id === pkg.id);
+    if (idx >= 0) {
+      packages[idx] = pkg;
+    } else {
+      packages = [pkg, ...packages];
+    }
+  }
+
+  function handleSaveVoucher(v: VoucherItem) {
+    const idx = vouchers.findIndex((item) => item.code === v.code);
+    if (idx >= 0) {
+      vouchers[idx] = v;
+    } else {
+      vouchers = [v, ...vouchers];
+    }
+  }
+
+  function handleToggleVoucher(code: string) {
+    vouchers = vouchers.map((v) =>
+      v.code === code
+        ? { ...v, status: v.status === 'active' ? 'expired' : 'active' }
+        : v
+    );
+  }
+
+  function handleAddOutlet(outlet: OutletItem) {
+    outlets = [...outlets, outlet];
+  }
 </script>
 
 <svelte:window onpopstate={onPopState} />
@@ -68,28 +108,47 @@
     <div class="dash-shell">
       <Sidebar
         {activeNav}
-        onSelectNav={(nav) => navigate('DASHBOARD', nav)}
+        bind:mobileOpen={mobileNavOpen}
+        bind:collapsed={sidebarCollapsed}
+        onSelectNav={(nav) => {
+          mobileNavOpen = false;
+          navigate('DASHBOARD', nav);
+        }}
         onLogout={handleLogout}
       />
 
       <main class="dash-main">
-        <Topbar bind:selectedOutlet />
+        <Topbar
+          {activeNav}
+          bind:selectedOutlet
+          bind:globalSearch
+          {outlets}
+          onOpenMobileNav={() => (mobileNavOpen = true)}
+          onLogout={handleLogout}
+        />
 
         <div class="dash-body">
           {#if activeNav === 'overview'}
             <OverviewView
               {products}
               {vouchers}
+              {outlets}
+              {selectedOutlet}
+              {globalSearch}
               onNavigate={(section) => navigate('DASHBOARD', section)}
             />
           {:else if activeNav === 'products'}
-            <ProductsView {products} />
+            <ProductsView {products} onSaveProduct={handleSaveProduct} />
           {:else if activeNav === 'packages'}
-            <PackagesView {packages} />
+            <PackagesView {packages} onSavePackage={handleSavePackage} />
           {:else if activeNav === 'vouchers'}
-            <VouchersView {vouchers} />
+            <VouchersView
+              {vouchers}
+              onSaveVoucher={handleSaveVoucher}
+              onToggleStatus={handleToggleVoucher}
+            />
           {:else if activeNav === 'outlets'}
-            <OutletsView {outlets} />
+            <OutletsView {outlets} onAddOutlet={handleAddOutlet} />
           {/if}
         </div>
       </main>
@@ -100,28 +159,38 @@
 <style>
   .app-viewport {
     width: 100%;
-    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
-    background-color: var(--gray-0);
+    background-color: transparent;
   }
 
   .dash-shell {
     display: flex;
     width: 100%;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .dash-main {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    overflow-x: hidden;
   }
 
   .dash-body {
-    padding: 1.75rem;
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 1.5rem 1.75rem 2.75rem;
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1.25rem;
+  }
+
+  @media (max-width: 959px) {
+    .dash-body {
+      padding: 0.95rem 1rem 2.5rem;
+      gap: 0.9rem;
+    }
   }
 </style>

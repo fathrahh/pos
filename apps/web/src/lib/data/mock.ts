@@ -1,5 +1,11 @@
 import type { ProductItem, VoucherItem, PackageItem, OutletItem } from '../types';
 
+export interface HourlySalesPoint {
+  hour: string;
+  revenue: number;
+  isPeak?: boolean;
+}
+
 export const mockProducts: ProductItem[] = [
   { id: 'prd-01', name: 'Signature Aren Latte', category: 'Kopi Susu', cogs: 8500, price: 24000, margin: '64.5%', stock: 142, status: 'active' },
   { id: 'prd-02', name: 'Cold Brew Oat Milk', category: 'Kopi Hitam', cogs: 11000, price: 32000, margin: '65.6%', stock: 84, status: 'active' },
@@ -25,6 +31,31 @@ export const mockOutlets: OutletItem[] = [
   { id: 'out-3', name: 'Cabang Riau, Bandung', address: 'Jl. L.L.R.E. Martadinata No. 42', registers: 1, todayRev: 2450000 }
 ];
 
+export const mockHourlyTraffic: HourlySalesPoint[] = [
+  { hour: '09', revenue: 1120000 },
+  { hour: '10', revenue: 1640000 },
+  { hour: '11', revenue: 1480000 },
+  { hour: '12', revenue: 2210000 },
+  { hour: '13', revenue: 2050000 },
+  { hour: '14', revenue: 2340000 },
+  { hour: '15', revenue: 2490000 },
+  { hour: '16', revenue: 2740000, isPeak: true },
+  { hour: '17', revenue: 1520000 },
+  { hour: '18', revenue: 830000 }
+];
+
 export function formatIDR(num: number): string {
   return 'Rp ' + num.toLocaleString('id-ID');
+}
+
+export function calculateMarginPercent(price: number, cogs: number): string {
+  if (price <= 0) return '0.0%';
+  const pct = Math.round(((price - cogs) / price) * 1000) / 10;
+  return `${pct.toFixed(1)}%`;
+}
+
+export function deriveStockStatus(stock: number): 'active' | 'low' | 'out' {
+  if (stock <= 0) return 'out';
+  if (stock <= 20) return 'low';
+  return 'active';
 }

@@ -1,146 +1,176 @@
 <script lang="ts">
   import type { VoucherItem } from '../../types';
   import { formatIDR } from '../../data/mock';
-  import StatusBadge from './StatusBadge.svelte';
+  import Button from '../atoms/Button.svelte';
+  import Badge from '../atoms/Badge.svelte';
+  import Chip from '../atoms/Chip.svelte';
+  import InputField from '../atoms/InputField.svelte';
+  import PageHeader from '../molecules/PageHeader.svelte';
+  import DataListRow from '../molecules/DataListRow.svelte';
+  import ActionDrawer from '../organisms/ActionDrawer.svelte';
+  import { Plus } from '@lucide/svelte';
 
-  let { vouchers }: { vouchers: VoucherItem[] } = $props();
+  let {
+    vouchers,
+    onSaveVoucher,
+    onToggleStatus
+  }: {
+    vouchers: VoucherItem[];
+    onSaveVoucher: (v: VoucherItem) => void;
+    onToggleStatus: (code: string) => void;
+  } = $props();
+
+  let drawerOpen = $state(false);
+  let formCode = $state('');
+  let formName = $state('');
+  let formDiscount = $state('15%');
+  let formMinSpend = $state(50000);
+  let formQuota = $state(200);
+
+  function openCreate() {
+    formCode = '';
+    formName = '';
+    formDiscount = '15%';
+    formMinSpend = 50000;
+    formQuota = 200;
+    drawerOpen = true;
+  }
+
+  function handleSave(e: SubmitEvent) {
+    e.preventDefault();
+    const cleanCode = formCode.trim().toUpperCase().replace(/\s+/g, '');
+    const cleanName = formName.trim();
+    if (!cleanCode || !cleanName) return;
+
+    onSaveVoucher({
+      code: cleanCode,
+      name: cleanName,
+      discount: formDiscount.trim() || '10%',
+      minSpend: Math.max(0, Math.round(Number(formMinSpend) || 0)),
+      usage: `0 / ${Math.max(1, Math.round(Number(formQuota) || 100))}`,
+      status: 'active'
+    });
+    drawerOpen = false;
+  }
 </script>
 
-<div class="full-content-card">
-  <div class="card-header-bar">
-    <div>
-      <h2 class="card-section-title">Voucher Diskon & Kupon Promosi</h2>
-      <p class="card-section-sub">Kelola kode voucher, batasan minimum belanja, dan kuota pemakaian per cabang.</p>
-    </div>
-    <button type="button" class="btn-primary-sm">+ Buat Voucher Baru</button>
-  </div>
+<div class="vouchers-page">
+  <PageHeader
+    title="Voucher & Promo"
+    subtitle="Kelola kode voucher, batas minimum belanja, dan kuota pemakaian."
+  >
+    {#snippet action()}
+      <Button variant="primary" onclick={openCreate}>
+        <Plus size={15} strokeWidth={2.4} />
+        <span>Buat Voucher</span>
+      </Button>
+    {/snippet}
+  </PageHeader>
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>Kode Kupon</th>
-        <th>Nama Program</th>
-        <th>Potongan</th>
-        <th class="th-right">Min. Belanja</th>
-        <th>Kuota Pemakaian</th>
-        <th>Status</th>
-        <th class="th-right">Aksi</th>
-      </tr>
-    </thead>
-    <tbody>
+  <section class="bento-card" aria-label="Voucher Diskon dan Kupon Promosi">
+    <div class="bento-table-wrap">
+      <table class="bento-table">
+        <thead>
+          <tr>
+            <th>Kode Kupon</th>
+            <th>Nama Program</th>
+            <th>Potongan</th>
+            <th class="th-right">Min. Belanja</th>
+            <th>Kuota Pemakaian</th>
+            <th>Status</th>
+            <th class="th-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each vouchers as v (v.code)}
+            <tr>
+              <td><Chip variant="code" text={v.code} /></td>
+              <td><strong>{v.name}</strong></td>
+              <td class="bento-num"><strong>{v.discount}</strong></td>
+              <td class="td-right bento-num">{formatIDR(v.minSpend)}</td>
+              <td class="bento-num">{v.usage}</td>
+              <td>
+                <Badge status={v.status} text={v.status === 'active' ? 'Aktif' : 'Berakhir'} />
+              </td>
+              <td class="td-right">
+                <Button variant="link" onclick={() => onToggleStatus(v.code)}>
+                  {v.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
+                </Button>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bento-mobile-list">
       {#each vouchers as v (v.code)}
-        <tr>
-          <td><code class="voucher-code">{v.code}</code></td>
-          <td><strong>{v.name}</strong></td>
-          <td><strong>{v.discount}</strong></td>
-          <td class="td-right num">{formatIDR(v.minSpend)}</td>
-          <td class="num">{v.usage}</td>
-          <td>
-            <StatusBadge
-              status={v.status}
-              text={v.status === 'active' ? 'Aktif' : 'Berakhir'}
-            />
-          </td>
-          <td class="td-right">
-            <button type="button" class="btn-action-link">Detail</button>
-          </td>
-        </tr>
+        <DataListRow
+          title={v.name}
+          meta={`Min. ${formatIDR(v.minSpend)} · Kuota ${v.usage}`}
+          alignTail="column"
+        >
+          {#snippet leading()}
+            <Chip variant="code" text={v.code} />
+            <Badge status={v.status} text={v.status === 'active' ? 'Aktif' : 'Berakhir'} />
+          {/snippet}
+
+          {#snippet trailing()}
+            <strong class="bento-num mobile-v-disc">{v.discount}</strong>
+          {/snippet}
+
+          {#snippet action()}
+            <Button variant="link" onclick={() => onToggleStatus(v.code)}>
+              {v.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
+            </Button>
+          {/snippet}
+        </DataListRow>
       {/each}
-    </tbody>
-  </table>
+    </div>
+  </section>
 </div>
 
+<ActionDrawer
+  bind:open={drawerOpen}
+  title="Buat Voucher Promosi"
+  subtitle="Kode voucher otomatis diubah ke huruf kapital tanpa spasi."
+  onClose={() => (drawerOpen = false)}
+>
+  <form onsubmit={handleSave} class="drawer-form">
+    <div class="form-grid-2">
+      <InputField id="v-code" label="Kode Kupon" mono bind:value={formCode} required placeholder="NGOPIHEMAT" />
+      <InputField id="v-disc" label="Nilai Potongan" bind:value={formDiscount} required placeholder="15% atau Rp 10.000" />
+    </div>
+
+    <InputField
+      id="v-name"
+      label="Nama Program Promo"
+      bind:value={formName}
+      required
+      placeholder="Contoh: Promo Happy Hour Sore"
+    />
+
+    <div class="form-grid-2">
+      <InputField id="v-min" label="Min. Belanja (Rp)" type="number" min={0} step={5000} tabular bind:value={formMinSpend} required />
+      <InputField id="v-quota" label="Kuota Pemakaian" type="number" min={1} tabular bind:value={formQuota} required />
+    </div>
+
+    <div class="drawer-actions">
+      <Button variant="subtle" onclick={() => (drawerOpen = false)}>Batal</Button>
+      <Button type="submit" variant="primary">Terbitkan Voucher</Button>
+    </div>
+  </form>
+</ActionDrawer>
+
 <style>
-  .full-content-card {
-    background-color: #ffffff;
-    border: 1px solid var(--gray-2);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
-    padding: 1.25rem;
-  }
-
-  .card-header-bar {
+  .vouchers-page {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.25rem;
+    flex-direction: column;
   }
 
-  .card-section-title {
-    margin: 0 0 0.25rem 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-
-  .card-section-sub {
-    margin: 0;
-    font-size: 0.75rem;
-    color: var(--gray-6);
-  }
-
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8125rem;
-  }
-
-  .data-table th {
-    text-align: left;
-    padding: 0.625rem 0.75rem;
-    font-weight: 600;
-    color: var(--gray-6);
-    border-bottom: 1px solid var(--gray-2);
-    font-size: 0.75rem;
-  }
-
-  .data-table td {
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--gray-1);
-    color: var(--gray-9);
-  }
-
-  .data-table tr:hover td {
-    background-color: var(--gray-0);
-  }
-
-  .th-right, .td-right {
-    text-align: right;
-  }
-
-  .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .voucher-code {
-    font-family: var(--font-mono);
+  .mobile-v-disc {
+    font-size: var(--text-lg);
     font-weight: 700;
-    font-size: 0.75rem;
-    color: var(--accent);
-    background-color: var(--accent-tint);
-    padding: 0.15rem 0.45rem;
-    border-radius: var(--radius-sm);
-    display: inline-block;
-  }
-
-  .btn-primary-sm {
-    background-color: var(--accent);
-    color: var(--on-accent);
-    border: none;
-    padding: 0.45rem 0.875rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .btn-action-link {
-    background: none;
-    border: none;
-    color: var(--accent);
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.75rem;
+    color: var(--ink);
   }
 </style>

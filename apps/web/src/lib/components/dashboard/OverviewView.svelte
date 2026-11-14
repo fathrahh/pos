@@ -1,71 +1,231 @@
 <script lang="ts">
-  import type { ProductItem, VoucherItem } from '../../types';
+  import type { NavSection, OutletItem, ProductItem, VoucherItem } from '../../types';
   import { formatIDR } from '../../data/mock';
-  import StatusBadge from './StatusBadge.svelte';
+  import Button from '../atoms/Button.svelte';
+  import Badge from '../atoms/Badge.svelte';
+  import Chip from '../atoms/Chip.svelte';
+  import ProgressBar from '../atoms/ProgressBar.svelte';
+  import ProductThumb from '../atoms/ProductThumb.svelte';
+  import PageHeader from '../molecules/PageHeader.svelte';
+  import CardHeader from '../molecules/CardHeader.svelte';
+  import MetricCard from '../molecules/MetricCard.svelte';
+  import DataListRow from '../molecules/DataListRow.svelte';
+  import HourlySalesChart from '../organisms/HourlySalesChart.svelte';
+  import { Plus, TrendingUp, Wallet, ArrowUpRight, Store } from '@lucide/svelte';
 
   let {
     products,
     vouchers,
+    outlets,
+    selectedOutlet,
+    globalSearch = '',
     onNavigate
   }: {
     products: ProductItem[];
     vouchers: VoucherItem[];
-    onNavigate: (section: 'products' | 'vouchers') => void;
+    outlets: OutletItem[];
+    selectedOutlet: string;
+    globalSearch?: string;
+    onNavigate: (section: NavSection) => void;
   } = $props();
+
+  const activeOutlet = $derived(
+    selectedOutlet === 'all' ? null : outlets.find((o) => o.id === selectedOutlet) ?? null
+  );
+
+  const totalAllRev = $derived(outlets.reduce((sum, o) => sum + o.todayRev, 0));
+  const displayedRev = $derived(activeOutlet ? activeOutlet.todayRev : totalAllRev);
+  const revScale = $derived(totalAllRev > 0 ? displayedRev / totalAllRev : 1);
+  const displayedProfit = $derived(Math.round(displayedRev * 0.63));
+  const displayedTxCount = $derived(Math.max(1, Math.round(524 * revScale)));
+  const avgBasket = $derived(displayedTxCount > 0 ? Math.round(displayedRev / displayedTxCount) : 0);
+  const lowOrOutCount = $derived(products.filter((p) => p.status !== 'active').length);
+  const activeVouchers = $derived(vouchers.filter((v) => v.status === 'active'));
+
+  const filteredSnapshot = $derived(() => {
+    const q = globalSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+    );
+  });
+
+  const outletContributions = $derived(
+    outlets.map((o) => {
+      const pct = totalAllRev > 0 ? Math.round((o.todayRev / totalAllRev) * 100) : 0;
+      const shortName = o.name.replace('Cabang ', '').split(',')[0];
+      return {
+        ...o,
+        shortName,
+        pct
+      };
+    })
+  );
 </script>
 
-<div class="overview-container">
-  <!-- KPI Metrics Grid -->
-  <div class="kpi-grid">
-    <div class="metric-card primary">
-      <div class="metric-head">
-        <span class="metric-label">Total Omzet Hari Ini</span>
-        <span class="tag-live">LIVE</span>
-      </div>
-      <div class="metric-big-num">Rp 18.420.000</div>
-      <div class="metric-footnote">+14.2% dari target harian konsolidasi</div>
-    </div>
+<div class="overview-wrap">
+  <PageHeader
+    title="Halo, Kopi Nusantara"
+    subtitle={`${activeOutlet ? activeOutlet.name : `Konsolidasi ${outlets.length} Cabang`} • Ringkasan performa hari ini`}
+    class="overview-top-header"
+  >
+    {#snippet action()}
+      <Button variant="primary" onclick={() => onNavigate('products')}>
+        <Plus size={15} strokeWidth={2.4} />
+        <span>Produk &amp; HPP</span>
+      </Button>
+    {/snippet}
+  </PageHeader>
 
-    <div class="metric-card">
-      <div class="metric-head">
-        <span class="metric-label">Gross Profit (Margin Kotor)</span>
-      </div>
-      <div class="metric-num">Rp 11.604.600</div>
-      <div class="metric-footnote">Rata-rata margin kotor 63.0%</div>
-    </div>
+  <!-- Top Bento Row: Forest Hero + Clean Surface Hero + 4-Tile Operational Strip -->
+  <div class="hero-bento-grid">
+    <MetricCard
+      variant="forest"
+      label={'Omzet\nHari Ini'}
+      value={formatIDR(displayedRev)}
+      badgeText="+14.2%"
+      badgeStatus="bright"
+      footnote="vs target harian"
+    >
+      {#snippet icon()}
+        <TrendingUp size={17} strokeWidth={2} />
+      {/snippet}
+    </MetricCard>
 
-    <div class="metric-card">
-      <div class="metric-head">
-        <span class="metric-label">Total Transaksi</span>
-      </div>
-      <div class="metric-num">524 <small>struk</small></div>
-      <div class="metric-footnote">Rata-rata basket size Rp 35.150</div>
-    </div>
+    <MetricCard
+      variant="surface"
+      label={'Gross\nProfit'}
+      value={formatIDR(displayedProfit)}
+      badgeText="63.0% margin"
+      badgeStatus="tint"
+      footnote="net HPP terhitung"
+    >
+      {#snippet icon()}
+        <Wallet size={17} strokeWidth={2} />
+      {/snippet}
+    </MetricCard>
 
-    <div class="metric-card">
-      <div class="metric-head">
-        <span class="metric-label">Alert Inventori</span>
-      </div>
-      <div class="metric-num text-warning">3 <small>item menipis</small></div>
-      <div class="metric-footnote">Butuh restock bahan baku</div>
-    </div>
-  </div>
-
-  <!-- Content Split: Product Master Preview + Mini Voucher Widget -->
-  <div class="dashboard-split">
-    <!-- Left Table -->
-    <div class="table-container-card">
-      <div class="card-header-bar">
-        <div>
-          <h3 class="card-section-title">Performa Menu Utama</h3>
-          <p class="card-section-sub">Daftar harga jual & kalkulasi snapshot HPP (COGS)</p>
-        </div>
-        <button type="button" class="btn-outline-sm" onclick={() => onNavigate('products')}>
-          Lihat Semua Katalog
+    <div class="bento-card mini-reports-card">
+      <div class="mini-reports-head">
+        <span class="mini-reports-title">Ringkasan Operasional</span>
+        <button type="button" class="mini-reports-link" onclick={() => onNavigate('products')}>
+          Lihat stok <ArrowUpRight size={13} strokeWidth={2.2} />
         </button>
       </div>
 
-      <table class="data-table">
+      <div class="mini-tiles-grid">
+        <MetricCard
+          variant="mini"
+          value={displayedTxCount}
+          label="Transaksi Struk"
+          badgeText="+8.4%"
+          badgeStatus="ok"
+          bars={[45, 68, 56, 92]}
+        />
+
+        <MetricCard
+          variant="mini"
+          value={formatIDR(avgBasket)}
+          label="Rata-rata Basket"
+          badgeText="Stabil"
+          badgeStatus="neutral"
+          bars={[60, 75, 64, 82]}
+        />
+
+        <MetricCard
+          variant="mini"
+          value={`${lowOrOutCount} item`}
+          label="Alert Inventori"
+          badgeText={lowOrOutCount > 0 ? 'Menipis' : 'Aman'}
+          badgeStatus={lowOrOutCount > 0 ? 'warn' : 'ok'}
+          bars={[88, 45, 30, 60]}
+          warnBars={lowOrOutCount > 0}
+          onclick={() => onNavigate('products')}
+        />
+
+        <MetricCard
+          variant="mini"
+          value={outlets.length}
+          label="Cabang Online"
+          badgeText="Aktif"
+          badgeStatus="ok"
+          bars={[70, 85, 90, 95]}
+          onclick={() => onNavigate('outlets')}
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle Row: Hourly Spline Analytics + Branch Contributions & Active Vouchers -->
+  <div class="middle-bento-grid">
+    <HourlySalesChart {revScale} />
+
+    <div class="right-rail-stack">
+      <section class="bento-card" aria-label="Kontribusi Cabang">
+        <CardHeader compact title="Kontribusi Cabang" subtitle="Porsi omzet harian antar outlet">
+          {#snippet action()}
+            <Button variant="link" onclick={() => onNavigate('outlets')}>
+              Detail <ArrowUpRight size={13} strokeWidth={2.2} />
+            </Button>
+          {/snippet}
+        </CardHeader>
+
+        <div class="contrib-list">
+          {#each outletContributions as branch (branch.id)}
+            <div class="contrib-row">
+              <div class="contrib-name-col">
+                <Store size={14} strokeWidth={2} class="contrib-store-icon" />
+                <span class="contrib-name">{branch.shortName}</span>
+              </div>
+              <ProgressBar value={branch.pct} minPct={8} height="8px" />
+              <span class="contrib-pct bento-num">{branch.pct}%</span>
+            </div>
+          {/each}
+        </div>
+      </section>
+
+      <section class="bento-card" aria-label="Voucher Aktif">
+        <CardHeader compact title="Voucher Aktif" subtitle={`${activeVouchers.length} promo berjalan`}>
+          {#snippet action()}
+            <Button variant="link" onclick={() => onNavigate('vouchers')}>
+              Kelola <ArrowUpRight size={13} strokeWidth={2.2} />
+            </Button>
+          {/snippet}
+        </CardHeader>
+
+        <div class="voucher-list">
+          {#each activeVouchers.slice(0, 3) as v (v.code)}
+            <button type="button" class="voucher-row" onclick={() => onNavigate('vouchers')}>
+              <div class="v-left">
+                <Chip variant="code" text={v.code} class="v-code-compact" />
+                <div class="v-text-col">
+                  <span class="v-title">{v.name}</span>
+                  <span class="v-meta bento-num">Min. {formatIDR(v.minSpend)} · {v.usage}</span>
+                </div>
+              </div>
+              <div class="v-right">
+                <strong class="v-disc bento-num">{v.discount}</strong>
+                <ArrowUpRight size={15} strokeWidth={2} class="v-arrow" />
+              </div>
+            </button>
+          {/each}
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Bottom Bento Card: Menu & HPP Snapshot -->
+  <section class="bento-card" aria-label="Performa Menu Utama">
+    <CardHeader title="Performa Menu & HPP" subtitle="Snapshot kalkulasi harga modal (COGS) & ketersediaan stok">
+      {#snippet action()}
+        <Button variant="outline" size="sm" onclick={() => onNavigate('products')}>
+          Semua Katalog <ArrowUpRight size={14} strokeWidth={2} />
+        </Button>
+      {/snippet}
+    </CardHeader>
+
+    <div class="bento-table-wrap">
+      <table class="bento-table">
         <thead>
           <tr>
             <th>Nama Menu</th>
@@ -73,19 +233,24 @@
             <th class="th-right">HPP (COGS)</th>
             <th class="th-right">Harga Jual</th>
             <th class="th-right">Margin</th>
-            <th>Stok</th>
+            <th>Status Stok</th>
           </tr>
         </thead>
         <tbody>
-          {#each products as p (p.id)}
+          {#each filteredSnapshot() as p (p.id)}
             <tr>
-              <td><strong>{p.name}</strong></td>
-              <td><span class="badge-category">{p.category}</span></td>
-              <td class="td-right num">{formatIDR(p.cogs)}</td>
-              <td class="td-right num"><strong>{formatIDR(p.price)}</strong></td>
-              <td class="td-right num text-accent">{p.margin}</td>
               <td>
-                <StatusBadge
+                <div class="menu-name-cell">
+                  <ProductThumb src={p.imageUrl} alt={p.name} size="sm" />
+                  <strong>{p.name}</strong>
+                </div>
+              </td>
+              <td><Chip text={p.category} /></td>
+              <td class="td-right bento-num">{formatIDR(p.cogs)}</td>
+              <td class="td-right bento-num"><strong>{formatIDR(p.price)}</strong></td>
+              <td class="td-right bento-num margin-cell">{p.margin}</td>
+              <td>
+                <Badge
                   status={p.status}
                   text={p.status === 'out' ? 'Habis' : p.status === 'low' ? `Sisa ${p.stock}` : `${p.stock} porsi`}
                 />
@@ -96,252 +261,265 @@
       </table>
     </div>
 
-    <!-- Right Vouchers -->
-    <div class="side-card">
-      <div class="card-header-bar">
-        <div>
-          <h3 class="card-section-title">Voucher Aktif</h3>
-          <p class="card-section-sub">Promo diskon berjalan</p>
-        </div>
-        <button type="button" class="btn-outline-sm" onclick={() => onNavigate('vouchers')}>
-          + Buat
-        </button>
-      </div>
+    <div class="bento-mobile-list">
+      {#each filteredSnapshot() as p (p.id)}
+        <DataListRow title={p.name} meta={`${p.category} · HPP ${formatIDR(p.cogs)} · ${p.margin}`}>
+          {#snippet thumbnail()}
+            <ProductThumb src={p.imageUrl} alt={p.name} size="md" />
+          {/snippet}
 
-      <div class="voucher-list-vertical">
-        {#each vouchers.slice(0, 2) as v (v.code)}
-          <div class="voucher-item-box">
-            <div class="voucher-code-badge">{v.code}</div>
-            <div class="voucher-detail">
-              <div class="v-name">{v.name}</div>
-              <div class="v-meta">Min. belanja {formatIDR(v.minSpend)} • Terpakai: {v.usage}</div>
+          {#snippet trailing()}
+            <div class="mobile-price-col">
+              <strong class="bento-num mobile-price-val">{formatIDR(p.price)}</strong>
+              <Badge
+                status={p.status}
+                text={p.status === 'out' ? 'Habis' : p.status === 'low' ? `Sisa ${p.stock}` : `${p.stock} porsi`}
+              />
             </div>
-          </div>
-        {/each}
-      </div>
+          {/snippet}
+        </DataListRow>
+      {/each}
     </div>
-  </div>
+  </section>
 </div>
 
 <style>
-  .overview-container {
+  .overview-wrap {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1.125rem;
   }
 
-  .kpi-grid {
+  :global(.overview-top-header) {
+    margin-bottom: 0;
+  }
+
+  .hero-bento-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr);
     gap: 1rem;
   }
 
-  @media (max-width: 1200px) {
-    .kpi-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .metric-card {
-    background-color: #ffffff;
-    border: 1px solid var(--gray-2);
-    border-radius: var(--radius-md);
-    padding: 1.25rem;
-    box-shadow: var(--shadow-card);
-  }
-
-  .metric-card.primary {
-    background-color: var(--accent-tint);
-    border-color: var(--accent);
-  }
-
-  .metric-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.5rem;
-  }
-
-  .metric-label {
-    font-size: 0.75rem;
-    color: var(--gray-6);
-    font-weight: 600;
-  }
-
-  .tag-live {
-    font-size: 0.625rem;
-    font-weight: 700;
-    color: var(--accent);
-    background: white;
-    padding: 0.125rem 0.375rem;
-    border-radius: var(--radius-sm);
-  }
-
-  .metric-big-num {
-    font-size: 1.625rem;
-    font-weight: 700;
-    font-family: var(--font-mono);
-    color: var(--accent);
-    letter-spacing: -0.03em;
-    margin-bottom: 0.25rem;
-  }
-
-  .metric-num {
-    font-size: 1.375rem;
-    font-weight: 700;
-    font-family: var(--font-mono);
-    color: var(--gray-9);
-    letter-spacing: -0.02em;
-    margin-bottom: 0.25rem;
-  }
-
-  .metric-footnote {
-    font-size: 0.75rem;
-    color: var(--gray-6);
-  }
-
-  .dashboard-split {
-    display: grid;
-    grid-template-columns: 1fr 340px;
-    gap: 1.25rem;
-  }
-
-  @media (max-width: 1100px) {
-    .dashboard-split {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .table-container-card, .side-card {
-    background-color: #ffffff;
-    border: 1px solid var(--gray-2);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
-    padding: 1.25rem;
-  }
-
-  .card-header-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.25rem;
-  }
-
-  .card-section-title {
-    margin: 0 0 0.25rem 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-
-  .card-section-sub {
-    margin: 0;
-    font-size: 0.75rem;
-    color: var(--gray-6);
-  }
-
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8125rem;
-  }
-
-  .data-table th {
-    text-align: left;
-    padding: 0.625rem 0.75rem;
-    font-weight: 600;
-    color: var(--gray-6);
-    border-bottom: 1px solid var(--gray-2);
-    font-size: 0.75rem;
-  }
-
-  .data-table td {
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--gray-1);
-    color: var(--gray-9);
-  }
-
-  .data-table tr:hover td {
-    background-color: var(--gray-0);
-  }
-
-  .th-right, .td-right {
-    text-align: right;
-  }
-
-  .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .text-accent {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .text-warning {
-    color: var(--warning);
-  }
-
-  .badge-category {
-    background-color: var(--gray-1);
-    color: var(--gray-7);
-    padding: 0.2rem 0.5rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.6875rem;
-    font-weight: 500;
-  }
-
-  .btn-outline-sm {
-    background: none;
-    border: 1px solid var(--gray-3);
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.75rem;
-    font-weight: 500;
-    color: var(--gray-7);
-    cursor: pointer;
-  }
-
-  .btn-outline-sm:hover {
-    background-color: var(--gray-1);
-  }
-
-  .voucher-list-vertical {
+  .mini-reports-card {
+    padding: 1.125rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
   }
 
-  .voucher-item-box {
-    border: 1px solid var(--gray-2);
-    border-radius: var(--radius-sm);
-    padding: 0.75rem;
+  .mini-reports-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .mini-reports-title {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .mini-reports-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: none;
+    border: none;
+    color: var(--brand-forest);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .mini-tiles-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+    flex: 1;
+  }
+
+  .middle-bento-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .right-rail-stack {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 1rem;
   }
 
-  .voucher-code-badge {
-    font-family: var(--font-mono);
-    font-weight: 700;
-    font-size: 0.75rem;
-    color: var(--accent);
-    background-color: var(--accent-tint);
-    padding: 0.15rem 0.45rem;
-    border-radius: var(--radius-sm);
-    display: inline-block;
-    width: fit-content;
+  .contrib-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
-  .v-name {
-    font-size: 0.8125rem;
+  .contrib-row {
+    display: grid;
+    grid-template-columns: minmax(80px, 100px) 1fr auto;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .contrib-name-col {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  :global(.contrib-store-icon) {
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  .contrib-name {
+    font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--gray-9);
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .contrib-pct {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--ink-secondary);
+    min-width: 34px;
+    text-align: right;
+  }
+
+  .voucher-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .voucher-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.35rem;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--ring);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--motion-fast);
+  }
+
+  .voucher-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .voucher-row:hover {
+    background-color: var(--surface-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .v-left {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .v-text-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  :global(.v-code-compact) {
+    font-size: var(--text-2xs);
+    padding: 0.22rem 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .v-title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.25;
   }
 
   .v-meta {
-    font-size: 0.6875rem;
-    color: var(--gray-6);
+    font-size: var(--text-2xs);
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .v-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .v-disc {
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+
+  :global(.v-arrow) {
+    color: var(--ink-muted);
+  }
+
+  .margin-cell {
+    color: var(--status-ok-fg);
+    font-weight: 700;
+  }
+
+  .menu-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .mobile-price-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+  }
+
+  .mobile-price-val {
+    font-size: var(--text-body);
+    color: var(--ink);
+  }
+
+  @media (max-width: 1400px) {
+    .hero-bento-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mini-reports-card {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .middle-bento-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .hero-bento-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    .mini-tiles-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

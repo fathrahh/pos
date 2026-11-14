@@ -1,146 +1,229 @@
 <script lang="ts">
   import type { PackageItem } from '../../types';
-  import { formatIDR } from '../../data/mock';
+  import { calculateMarginPercent, formatIDR } from '../../data/mock';
+  import Button from '../atoms/Button.svelte';
+  import Chip from '../atoms/Chip.svelte';
+  import InputField from '../atoms/InputField.svelte';
+  import PageHeader from '../molecules/PageHeader.svelte';
+  import DataListRow from '../molecules/DataListRow.svelte';
+  import MarginPreview from '../molecules/MarginPreview.svelte';
+  import ActionDrawer from '../organisms/ActionDrawer.svelte';
+  import { Plus, Pencil } from '@lucide/svelte';
 
-  let { packages }: { packages: PackageItem[] } = $props();
+  let {
+    packages,
+    onSavePackage
+  }: {
+    packages: PackageItem[];
+    onSavePackage: (pkg: PackageItem) => void;
+  } = $props();
+
+  let drawerOpen = $state(false);
+  let editingId = $state<string | null>(null);
+  let formName = $state('');
+  let formItems = $state('');
+  let formCogs = $state(18000);
+  let formNormalPrice = $state(46000);
+  let formBundlePrice = $state(38000);
+
+  function openCreate() {
+    editingId = null;
+    formName = '';
+    formItems = '';
+    formCogs = 18000;
+    formNormalPrice = 46000;
+    formBundlePrice = 38000;
+    drawerOpen = true;
+  }
+
+  function openEdit(pkg: PackageItem) {
+    editingId = pkg.id;
+    formName = pkg.name;
+    formItems = pkg.items;
+    formCogs = pkg.cogs;
+    formNormalPrice = pkg.normalPrice;
+    formBundlePrice = pkg.bundlePrice;
+    drawerOpen = true;
+  }
+
+  function handleSave(e: SubmitEvent) {
+    e.preventDefault();
+    const name = formName.trim();
+    const items = formItems.trim();
+    if (!name || !items) return;
+
+    onSavePackage({
+      id: editingId ?? `pkg-${Date.now().toString(36)}`,
+      name,
+      items,
+      cogs: Math.max(0, Math.round(Number(formCogs) || 0)),
+      normalPrice: Math.max(0, Math.round(Number(formNormalPrice) || 0)),
+      bundlePrice: Math.max(0, Math.round(Number(formBundlePrice) || 0))
+    });
+    drawerOpen = false;
+  }
 </script>
 
-<div class="full-content-card">
-  <div class="card-header-bar">
-    <div>
-      <h2 class="card-section-title">Paket Menu & Combo Bundle</h2>
-      <p class="card-section-sub">Gabungkan beberapa item menjadi paket promo dengan harga spesial.</p>
-    </div>
-    <button type="button" class="btn-primary-sm">+ Buat Paket Baru</button>
-  </div>
+<div class="packages-page">
+  <PageHeader
+    title="Paket & Bundle"
+    subtitle="Gabungkan beberapa item menjadi paket promo dengan kontrol total HPP."
+  >
+    {#snippet action()}
+      <Button variant="primary" onclick={openCreate}>
+        <Plus size={15} strokeWidth={2.4} />
+        <span>Buat Paket</span>
+      </Button>
+    {/snippet}
+  </PageHeader>
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>Nama Paket</th>
-        <th>Isi Paket (Menu)</th>
-        <th class="th-right">Total HPP</th>
-        <th class="th-right">Harga Normal</th>
-        <th class="th-right">Harga Paket</th>
-        <th class="th-right">Aksi</th>
-      </tr>
-    </thead>
-    <tbody>
+  <section class="bento-card" aria-label="Paket Menu dan Combo Bundle">
+    <div class="bento-table-wrap">
+      <table class="bento-table">
+        <thead>
+          <tr>
+            <th>Nama Paket</th>
+            <th>Isi Paket (Menu)</th>
+            <th class="th-right">Total HPP</th>
+            <th class="th-right">Harga Normal</th>
+            <th class="th-right">Harga Paket</th>
+            <th class="th-right">Margin</th>
+            <th class="th-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each packages as pkg (pkg.id)}
+            <tr>
+              <td><strong>{pkg.name}</strong></td>
+              <td><Chip text={pkg.items} /></td>
+              <td class="td-right bento-num">{formatIDR(pkg.cogs)}</td>
+              <td class="td-right bento-num strike">{formatIDR(pkg.normalPrice)}</td>
+              <td class="td-right bento-num bundle-price"><strong>{formatIDR(pkg.bundlePrice)}</strong></td>
+              <td class="td-right bento-num margin-val">{calculateMarginPercent(pkg.bundlePrice, pkg.cogs)}</td>
+              <td class="td-right">
+                <Button variant="link" onclick={() => openEdit(pkg)}>
+                  <Pencil size={12} strokeWidth={2.1} />
+                  <span>Edit</span>
+                </Button>
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bento-mobile-list">
       {#each packages as pkg (pkg.id)}
-        <tr>
-          <td><strong>{pkg.name}</strong></td>
-          <td><span class="badge-category">{pkg.items}</span></td>
-          <td class="td-right num">{formatIDR(pkg.cogs)}</td>
-          <td class="td-right num strike">{formatIDR(pkg.normalPrice)}</td>
-          <td class="td-right num text-accent"><strong>{formatIDR(pkg.bundlePrice)}</strong></td>
-          <td class="td-right">
-            <button type="button" class="btn-action-link">Edit Paket</button>
-          </td>
-        </tr>
+        <DataListRow
+          title={pkg.name}
+          subtitle={pkg.items}
+          meta={`HPP ${formatIDR(pkg.cogs)} · Margin ${calculateMarginPercent(pkg.bundlePrice, pkg.cogs)}`}
+        >
+          {#snippet trailing()}
+            <div class="mobile-price-col">
+              <span class="bento-num strike mobile-normal">{formatIDR(pkg.normalPrice)}</span>
+              <strong class="bento-num bundle-price">{formatIDR(pkg.bundlePrice)}</strong>
+            </div>
+          {/snippet}
+
+          {#snippet action()}
+            <Button
+              variant="icon"
+              onclick={() => openEdit(pkg)}
+              ariaLabel={`Edit ${pkg.name}`}
+              title="Edit paket"
+            >
+              <Pencil size={14} strokeWidth={2} />
+            </Button>
+          {/snippet}
+        </DataListRow>
       {/each}
-    </tbody>
-  </table>
+    </div>
+  </section>
 </div>
 
+<ActionDrawer
+  bind:open={drawerOpen}
+  title={editingId ? 'Edit Paket Combo' : 'Buat Paket Combo Baru'}
+  subtitle="Pastikan harga paket tetap menjaga margin di atas total HPP bahan baku."
+  onClose={() => (drawerOpen = false)}
+>
+  <form onsubmit={handleSave} class="drawer-form">
+    <InputField
+      id="pkg-name"
+      label="Nama Paket"
+      bind:value={formName}
+      required
+      placeholder="Contoh: Paket Sore Nyantai"
+    />
+
+    <InputField
+      id="pkg-items"
+      label="Isi Paket (Menu)"
+      bind:value={formItems}
+      required
+      placeholder="Contoh: Matcha Latte + Croissant"
+    />
+
+    <div class="form-grid-3">
+      <InputField id="pkg-cogs" label="Total HPP (Rp)" type="number" min={0} step={500} tabular bind:value={formCogs} required />
+      <InputField id="pkg-normal" label="Harga Normal" type="number" min={0} step={500} tabular bind:value={formNormalPrice} required />
+      <InputField id="pkg-bundle" label="Harga Paket" type="number" min={0} step={500} tabular bind:value={formBundlePrice} required />
+    </div>
+
+    <MarginPreview
+      label="Estimasi Margin Paket:"
+      value={calculateMarginPercent(Number(formBundlePrice), Number(formCogs))}
+    />
+
+    <div class="drawer-actions">
+      <Button variant="subtle" onclick={() => (drawerOpen = false)}>Batal</Button>
+      <Button type="submit" variant="primary">Simpan Paket</Button>
+    </div>
+  </form>
+</ActionDrawer>
+
 <style>
-  .full-content-card {
-    background-color: #ffffff;
-    border: 1px solid var(--gray-2);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
-    padding: 1.25rem;
-  }
-
-  .card-header-bar {
+  .packages-page {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.25rem;
-  }
-
-  .card-section-title {
-    margin: 0 0 0.25rem 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-
-  .card-section-sub {
-    margin: 0;
-    font-size: 0.75rem;
-    color: var(--gray-6);
-  }
-
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8125rem;
-  }
-
-  .data-table th {
-    text-align: left;
-    padding: 0.625rem 0.75rem;
-    font-weight: 600;
-    color: var(--gray-6);
-    border-bottom: 1px solid var(--gray-2);
-    font-size: 0.75rem;
-  }
-
-  .data-table td {
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--gray-1);
-    color: var(--gray-9);
-  }
-
-  .data-table tr:hover td {
-    background-color: var(--gray-0);
-  }
-
-  .th-right, .td-right {
-    text-align: right;
-  }
-
-  .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    flex-direction: column;
   }
 
   .strike {
     text-decoration: line-through;
-    color: var(--gray-6);
+    color: var(--ink-muted);
   }
 
-  .text-accent {
-    color: var(--accent);
-    font-weight: 600;
+  .bundle-price {
+    color: var(--ink);
+    font-weight: 700;
   }
 
-  .badge-category {
-    background-color: var(--gray-1);
-    color: var(--gray-7);
-    padding: 0.2rem 0.5rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.6875rem;
-    font-weight: 500;
+  .margin-val {
+    color: var(--status-ok-fg);
+    font-weight: 700;
   }
 
-  .btn-primary-sm {
-    background-color: var(--accent);
-    color: var(--on-accent);
-    border: none;
-    padding: 0.45rem 0.875rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
+  .mobile-price-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.1rem;
   }
 
-  .btn-action-link {
-    background: none;
-    border: none;
-    color: var(--accent);
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.75rem;
+  .mobile-normal {
+    font-size: var(--text-xs);
+  }
+
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.875rem;
+  }
+
+  @media (max-width: 575px) {
+    .form-grid-3 {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

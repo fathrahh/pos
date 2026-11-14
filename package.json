@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "turbo run lint"
+    "lint": "turbo run lint",
+    "tunnel": "ngrok http 3000 --host-header=localhost:3000",
+    "tunnel:cf": "cloudflared tunnel --url http://localhost:3000"
   },
   "devDependencies": {
     "turbo": "^2.4.4"

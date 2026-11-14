@@ -11,6 +11,7 @@ export interface ProductItem {
   margin: string;
   stock: number;
   status: 'active' | 'low' | 'out';
+  imageUrl?: string;
 }
 
 export interface VoucherItem {
