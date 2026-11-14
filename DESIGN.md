@@ -39,6 +39,9 @@ All color tokens are defined solely inside `:root` of `apps/web/src/app.css`.
 | `--surface-forest` | `#163300` | Primary focal hero KPI card and auth brand showcase |
 | `--surface-forest-subtle` | `#1E4204` | Icon container surface on forest hero card |
 | `--surface-glass` | `rgba(242, 245, 242, 0.88)` | Sticky blurred topbar backdrop |
+| `--glass-panel` / `--glass-border` | `rgba(255,255,255,0.78)` / `0.92` | Frosted glass auth card & specular highlight rim |
+| `--glass-on-dark` | `rgba(255, 255, 255, 0.06)` | Frosted dark glass metric strip on Wise Forest canvas |
+| `--glass-shape-tint` / `-sage` | `#E2F2D8` / `#E6EDE5` | Crisp geometric architectural planes behind frosted auth panel |
 
 ### Typography & Ink Hierarchy
 | Token | Value | Role |

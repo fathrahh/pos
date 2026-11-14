@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Eye, EyeOff, TrendingUp, ArrowRight } from '@lucide/svelte';
+  import { Eye, EyeOff, TrendingUp, ArrowRight, Coffee } from '@lucide/svelte';
   import Button from '../atoms/Button.svelte';
   import InputField from '../atoms/InputField.svelte';
   import cogsArt from '../../../assets/showcase-cogs.jpg';
@@ -15,8 +15,9 @@
 
   const slides = [
     {
-      badge: 'KATALOG & HPP',
-      title: 'Kontrol Margin & COGS Setiap Menu.',
+      indexLabel: '01 / 03',
+      badge: 'Katalog & HPP',
+      title: 'Kontrol Margin Setiap Menu.',
       sub: 'Pantau snapshot harga modal bahan baku dan profit kotor untuk setiap porsi yang terjual.',
       metricLabel: 'Gross Margin Rata-rata',
       metricVal: '63.0%',
@@ -25,8 +26,9 @@
       alt: 'Ilustrasi katalog produk kopi, pastry, dan blok profit HPP'
     },
     {
-      badge: 'MULTI-OUTLET',
-      title: 'Pantau Semua Cabang Dalam Satu Bento.',
+      indexLabel: '02 / 03',
+      badge: 'Multi-Outlet',
+      title: 'Semua Cabang Satu Kendali.',
       sub: 'Isolasi data per outlet terjamin dengan konsolidasi omzet harian seketika.',
       metricLabel: 'Omzet Konsolidasi (3 Cabang)',
       metricVal: 'Rp 18.420.000',
@@ -35,9 +37,10 @@
       alt: 'Ilustrasi sinkronisasi multi-cabang outlet Kopi Nusantara'
     },
     {
-      badge: 'PROMO & BUNDLE',
-      title: 'Atur Voucher & Paket Hemat Lebih Cepat.',
-      sub: 'Kelola kuota pemakaian, minimal transaksi, dan harga combo dari backoffice.',
+      indexLabel: '03 / 03',
+      badge: 'Promo & Bundle',
+      title: 'Voucher & Bundle Lebih Cepat.',
+      sub: 'Kelola kuota pemakaian, minimal transaksi, dan harga combo langsung dari backoffice.',
       metricLabel: 'Voucher Aktif',
       metricVal: '2 Promo Berjalan',
       metricTrend: '276x dipakai',
@@ -49,10 +52,11 @@
   let currentSlide = $state(0);
 
   $effect(() => {
-    const timer = setInterval(() => {
-      currentSlide = (currentSlide + 1) % slides.length;
-    }, 4500);
-    return () => clearInterval(timer);
+    const active = currentSlide;
+    const timer = setTimeout(() => {
+      currentSlide = (active + 1) % slides.length;
+    }, 5500);
+    return () => clearTimeout(timer);
   });
 
   function handleSubmit(e: SubmitEvent) {
@@ -71,13 +75,14 @@
     <div class="showcase-canvas">
       <div class="showcase-top">
         <div class="brand-lockup">
-          <span class="brand-square bento-display">KN</span>
+          <Coffee size={18} strokeWidth={2.2} class="brand-icon" />
           <span class="brand-word bento-display">Kopi Nusantara</span>
         </div>
-        <span class="showcase-tag">{slides[currentSlide].badge}</span>
+
+        <span class="showcase-index bento-num">{slides[currentSlide].indexLabel}</span>
       </div>
 
-      <!-- Custom Editorial Artwork + Live Bento Metric Strip -->
+      <!-- Centered 4:3 Editorial Artwork + Dark Frosted Metric Strip -->
       <div class="preview-stage">
         <div class="showcase-artwork-frame">
           {#each slides as slide, i (slide.badge)}
@@ -99,7 +104,7 @@
             </div>
           </div>
           <span class="pm-icon" aria-hidden="true">
-            <TrendingUp size={16} strokeWidth={2} />
+            <TrendingUp size={15} strokeWidth={2.2} />
           </span>
         </div>
       </div>
@@ -123,13 +128,18 @@
     </div>
   </aside>
 
-  <!-- Right Auth Form Panel -->
+  <!-- Right Auth Panel — Crisp Architectural Wise Planes + Frosted Glass Sheet -->
   <main class="auth-form-col">
+    <div class="auth-ambient-layer" aria-hidden="true">
+      <div class="arch-plane arch-top-right"></div>
+      <div class="arch-plane arch-bottom-left"></div>
+    </div>
+
     <div class="mobile-brand-banner">
-      <span class="brand-square bento-display">KN</span>
+      <Coffee size={18} strokeWidth={2.2} class="brand-icon" />
       <div>
         <div class="mobile-b-title bento-display">Kopi Nusantara</div>
-        <div class="mobile-b-sub">SaaS POS Backoffice Dashboard</div>
+        <div class="mobile-b-sub">Backoffice POS</div>
       </div>
     </div>
 
@@ -208,10 +218,10 @@
 <style>
   .auth-shell {
     display: grid;
-    grid-template-columns: 1.05fr 1fr;
+    grid-template-columns: 1.04fr 1fr;
     min-height: 100dvh;
     width: 100%;
-    background-color: var(--surface);
+    background-color: var(--canvas);
   }
 
   .auth-showcase {
@@ -222,14 +232,13 @@
 
   .showcase-canvas {
     width: 100%;
-    border-radius: 28px;
+    border-radius: 26px;
     background-color: var(--surface-forest);
     color: var(--ink-on-dark);
-    padding: 1.75rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1.5rem;
+    padding: 1.85rem 2rem;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) 128px;
+    gap: 1rem;
   }
 
   .showcase-top {
@@ -242,57 +251,57 @@
   .brand-lockup {
     display: inline-flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.55rem;
   }
 
-  .brand-square {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background-color: var(--brand-bright);
-    color: var(--ink-on-bright);
-    font-weight: 800;
-    font-size: 0.875rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  :global(.brand-icon) {
+    color: var(--brand-bright);
     flex-shrink: 0;
   }
 
   .brand-word {
     font-size: 0.95rem;
-    font-weight: 800;
+    font-weight: 700;
+    letter-spacing: -0.015em;
     color: var(--ink-on-dark);
+    line-height: 1;
   }
 
-  .showcase-tag {
-    background-color: var(--surface-forest-subtle);
-    border: 1px solid var(--ring-on-dark);
-    color: var(--brand-bright);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    padding: 0.28rem 0.7rem;
-    border-radius: var(--radius-pill);
+  .showcase-index {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-on-dark-muted);
+    letter-spacing: 0.04em;
   }
 
   .preview-stage {
     display: flex;
     flex-direction: column;
-    gap: 0.875rem;
-    flex: 1;
+    align-items: center;
     justify-content: center;
+    gap: 0.9rem;
     min-height: 0;
   }
 
+  /* Locked 4:3 proportions matching 1200x896 artwork so nothing shifts or crops */
   .showcase-artwork-frame {
     position: relative;
     width: 100%;
-    aspect-ratio: 4 / 3;
-    max-height: 350px;
+    max-width: 472px;
+    height: 352px;
     border-radius: var(--radius-xl);
     overflow: hidden;
-    border: 1px solid var(--ring-on-dark);
     background-color: var(--surface-forest);
+  }
+
+  .showcase-artwork-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 26px 8px var(--surface-forest);
+    z-index: 2;
   }
 
   .showcase-artwork-img {
@@ -303,37 +312,47 @@
     object-fit: cover;
     display: block;
     opacity: 0;
-    transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform: scale(1.015);
+    transition:
+      opacity 150ms cubic-bezier(0.2, 0.9, 0.3, 1),
+      transform 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 
   .showcase-artwork-img.is-active {
     opacity: 1;
+    transform: scale(1);
+    z-index: 1;
   }
 
+  /* Dark Smoked Glass KPI Bar — keeps forest harmony & lets artwork stay focal */
   .showcase-kpi-card {
-    border-radius: var(--radius-xl);
-    padding: 0.95rem 1.15rem;
-    background-color: var(--surface);
-    color: var(--ink);
-    border: 1px solid var(--ring);
-    box-shadow: var(--shadow-card);
+    width: 100%;
+    max-width: 472px;
+    height: 76px;
+    border-radius: var(--radius-lg);
+    padding: 0 1.15rem;
+    background-color: var(--glass-on-dark);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--ring-on-dark);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
+    flex-shrink: 0;
   }
 
   .kpi-main-copy {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.28rem;
     min-width: 0;
   }
 
   .kpi-label {
     font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink-secondary);
+    font-weight: 500;
+    color: var(--ink-on-dark-muted);
   }
 
   .kpi-value-row {
@@ -343,46 +362,49 @@
     gap: 0.55rem;
   }
 
-  .pm-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background-color: var(--surface-subtle);
-    border: 1px solid var(--ring);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--ink);
-    flex-shrink: 0;
-  }
-
   .pm-val {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: var(--ink);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--ink-on-dark);
     line-height: 1.1;
   }
 
   .pm-trend {
     display: inline-flex;
     align-items: center;
-    font-size: var(--text-xs);
+    font-size: var(--text-2xs);
     font-weight: 700;
-    padding: 0.18rem 0.55rem;
+    padding: 0.16rem 0.52rem;
     border-radius: var(--radius-pill);
-    background-color: var(--brand-tint);
-    color: var(--status-ok-fg);
+    background-color: var(--surface-forest-subtle);
+    color: var(--brand-bright);
+    border: 1px solid var(--ring-on-dark);
+  }
+
+  .pm-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--glass-on-dark);
+    border: 1px solid var(--ring-on-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--brand-bright);
+    flex-shrink: 0;
   }
 
   .showcase-bottom {
     display: flex;
     flex-direction: column;
-    gap: 0.625rem;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    height: 100%;
   }
 
   .showcase-headline {
     margin: 0;
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-size: clamp(1.5rem, 2.3vw, 1.9rem);
     font-weight: 800;
     line-height: 1.08;
     color: var(--ink-on-dark);
@@ -414,27 +436,69 @@
   }
 
   .s-dot.active {
-    width: 26px;
+    width: 24px;
     background-color: var(--brand-bright);
   }
 
-  /* Form Column */
+  /* Right Auth Column — Architectural Crisp Geometry + True Frosted Card Refraction */
   .auth-form-col {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 2rem 1.25rem;
-    background-color: var(--surface);
+    padding: 2rem 1.75rem;
+    background-color: var(--canvas);
+  }
+
+  .auth-ambient-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .arch-plane {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--ring);
+  }
+
+  .arch-top-right {
+    width: 420px;
+    height: 420px;
+    top: -120px;
+    right: -120px;
+    background-color: var(--glass-shape-tint);
+  }
+
+  .arch-bottom-left {
+    width: 460px;
+    height: 460px;
+    bottom: -150px;
+    left: -130px;
+    background-color: var(--glass-shape-sage);
   }
 
   .mobile-brand-banner {
     display: none;
+    position: relative;
+    z-index: 1;
   }
 
   .auth-card {
+    position: relative;
+    z-index: 1;
     width: 100%;
-    max-width: 400px;
+    max-width: 432px;
+    padding: 2.25rem 2.15rem;
+    border-radius: 22px;
+    background-color: var(--glass-panel);
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-glass);
   }
 
   .form-intro {
@@ -442,7 +506,7 @@
   }
 
   .form-heading {
-    margin: 0 0 0.45rem 0;
+    margin: 0 0 0.4rem 0;
     font-size: 1.75rem;
     font-weight: 800;
     color: var(--ink);
@@ -462,11 +526,12 @@
     justify-content: center;
     gap: 0.625rem;
     cursor: pointer;
-    transition: background-color var(--motion-fast);
+    transition: background-color var(--motion-fast), border-color var(--motion-fast);
   }
 
   .sso-pill-btn:hover {
     background-color: var(--surface-subtle);
+    border-color: var(--ink-muted);
   }
 
   .sso-icon {
@@ -478,25 +543,24 @@
   .divider-line {
     display: flex;
     align-items: center;
-    justify-content: center;
-    position: relative;
+    gap: 0.75rem;
     margin: 1.25rem 0;
   }
 
-  .divider-line::before {
+  .divider-line::before,
+  .divider-line::after {
     content: '';
-    position: absolute;
-    inset-inline: 0;
+    flex: 1;
     height: 1px;
-    background-color: var(--ring);
+    background-color: var(--ring-strong);
+    opacity: 0.65;
   }
 
   .divider-line span {
-    position: relative;
-    background-color: var(--surface);
-    padding: 0 0.75rem;
     font-size: 0.75rem;
+    font-weight: 500;
     color: var(--ink-muted);
+    white-space: nowrap;
   }
 
   .auth-form {
@@ -575,16 +639,21 @@
 
     .auth-form-col {
       justify-content: flex-start;
-      padding: 1.5rem 1.25rem 2.5rem;
-      gap: 1.5rem;
+      padding: 1.5rem 1rem 2.5rem;
+      gap: 1.25rem;
+    }
+
+    .auth-card {
+      padding: 1.5rem 1.25rem;
+      border-radius: 20px;
     }
 
     .mobile-brand-banner {
       display: flex;
       align-items: center;
-      gap: 0.875rem;
+      gap: 0.75rem;
       width: 100%;
-      max-width: 400px;
+      max-width: 432px;
       padding: 0.875rem 1rem;
       border-radius: var(--radius-lg);
       background-color: var(--surface-forest);
@@ -592,8 +661,8 @@
     }
 
     .mobile-b-title {
-      font-size: 0.95rem;
-      font-weight: 800;
+      font-size: 0.9375rem;
+      font-weight: 700;
       color: var(--ink-on-dark);
     }
 
