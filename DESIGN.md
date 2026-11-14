@@ -17,7 +17,7 @@ Every screen maintains strict **3-tier visual hierarchy** without decorative clu
 - **Anti-AI-Slop Standards:**
   - Never use decorative sparkle icons (`<Sparkles>`) anywhere in the UI.
   - Never add marketing/upsell promo cards or decorative status callout boxes inside sidebars or login panels.
-  - Never assign per-item rainbow icon backgrounds in navigation menus; inactive icons use `--ink-secondary`, active state uses `--brand-forest` on `--brand-tint`.
+  - Never assign per-item rainbow icon backgrounds in navigation menus; inactive icons use `--ink-secondary`, active pill uses `--brand-forest` on `--surface-hover` (`--radius-pill`).
   - Never highlight words in `<h1>` headings with colored marker spans.
   - Never introduce purple/lavender pills for promo codes or categories; promo codes use neutral stone `--surface-subtle` with `1px solid var(--ring)`.
 
@@ -35,7 +35,7 @@ All color tokens are defined solely inside `:root` of `apps/web/src/app.css`.
 | `--canvas` | `#F2F5F2` | Flat stone-mist application backdrop |
 | `--surface` | `#FFFFFF` | Primary Bento cards, sidebar, modals, drawers |
 | `--surface-subtle` | `#F7F9F7` | Inset 4-tile strips, search bars, segmented tracks, promo code badges |
-| `--surface-hover` | `#EDF1ED` | Hover state for subtle buttons and rows |
+| `--surface-hover` | `#EDF1ED` | Active Wise sidebar pill background and subtle row/button hover |
 | `--surface-forest` | `#163300` | Primary focal hero KPI card and auth brand showcase |
 | `--surface-forest-subtle` | `#1E4204` | Icon container surface on forest hero card |
 | `--surface-glass` | `rgba(242, 245, 242, 0.88)` | Sticky blurred topbar backdrop |
@@ -60,7 +60,7 @@ All color tokens are defined solely inside `:root` of `apps/web/src/app.css`.
 | `--brand-bright-hover` | `#8ADD56` | Bright CTA hover state |
 | `--brand-forest` | `#163300` | Primary structured CTA (`.bento-btn-primary`), active navigation highlight, progress fill |
 | `--brand-forest-hover` | `#214705` | Hover state on forest CTAs |
-| `--brand-tint` | `#E8F5E0` | Active sidebar row background, secondary profit margin pill, margin preview row |
+| `--brand-tint` | `#E8F5E0` | Secondary profit margin pill, overview delta badge, hatched margin preview row |
 | `--hatch-stripe` | `rgba(22, 51, 0, 0.085)` | Diagonal SVG hatch stripes for `MarginPreview` banner |
 | `--hatch-ring` | `rgba(22, 51, 0, 0.16)` | Crisp outline for hatched `MarginPreview` banner |
 
@@ -129,4 +129,4 @@ Reusable components live in `apps/web/src/lib/components/`:
 |---|---|---|
 | **Mobile** | `< 768px` | Clean topbar (menu drawer button, active section indicator, branch selector — no duplicate pill strip), stacked hero cards, `2x2` mini-tiles, edge-to-edge divided data rows inside `.bento-card`, Vaul left nav drawer & bottom action sheet |
 | **Tablet** | `768px – 959px` | Vaul left navigation drawer, tables visible, Vaul right-side action drawer |
-| **Desktop** | `>= 960px` | Persistent collapsible left rail (`244px` <-> `78px`), Bento top hero grid (`1401px+` 3-col, `<= 1400px` 2+1 full strip), spline + branch/voucher stack, Vaul right-side action drawer |
+| **Desktop** | `>= 960px` | Persistent collapsible left rail (`248px` <-> `76px`) with Wise pill nav, Bento top hero grid (`1401px+` 3-col, `<= 1400px` 2+1 full strip), spline + branch/voucher stack, Vaul right-side action drawer |

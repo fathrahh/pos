@@ -2,11 +2,15 @@
   import type { NavSection } from '../../types';
   import { Drawer } from 'vaul-svelte';
   import {
-    LayoutGrid,
+    Home,
     ShoppingBag,
+    Package,
     Layers,
     Ticket,
     Store,
+    Coffee,
+    ChevronUp,
+    ChevronDown,
     ChevronsLeft,
     ChevronsRight,
     LogOut,
@@ -27,16 +31,13 @@
     onLogout: () => void;
   } = $props();
 
-  const navItems: Array<{
-    id: NavSection;
-    label: string;
-  }> = [
-    { id: 'overview', label: 'Overview & Finansial' },
-    { id: 'products', label: 'Produk & HPP' },
-    { id: 'packages', label: 'Paket & Bundle' },
-    { id: 'vouchers', label: 'Voucher Diskon' },
-    { id: 'outlets', label: 'Manajemen Cabang' }
-  ];
+  let catalogOpen = $state(true);
+
+  $effect(() => {
+    if (activeNav === 'products' || activeNav === 'packages') {
+      catalogOpen = true;
+    }
+  });
 
   function handleSelect(nav: NavSection) {
     onSelectNav(nav);
@@ -44,39 +45,130 @@
   }
 </script>
 
-{#snippet navIcon(id: NavSection)}
-  {#if id === 'overview'}
-    <LayoutGrid size={17} strokeWidth={1.9} />
-  {:else if id === 'products'}
-    <ShoppingBag size={17} strokeWidth={1.9} />
-  {:else if id === 'packages'}
-    <Layers size={17} strokeWidth={1.9} />
-  {:else if id === 'vouchers'}
-    <Ticket size={17} strokeWidth={1.9} />
-  {:else}
-    <Store size={17} strokeWidth={1.9} />
-  {/if}
-{/snippet}
-
 {#snippet navList(isCompact: boolean)}
   <nav class="rail-nav" aria-label="Menu Backoffice">
-    {#each navItems as item (item.id)}
+    <button
+      type="button"
+      class="rail-item"
+      class:active={activeNav === 'overview'}
+      class:compact={isCompact}
+      onclick={() => handleSelect('overview')}
+      title={isCompact ? 'Overview' : undefined}
+    >
+      <span class="rail-icon" aria-hidden="true">
+        <Home size={18} strokeWidth={activeNav === 'overview' ? 2.1 : 1.85} />
+      </span>
+      {#if !isCompact}
+        <span class="rail-label">Overview</span>
+      {/if}
+    </button>
+
+    {#if isCompact}
       <button
         type="button"
-        class="rail-item"
-        class:active={activeNav === item.id}
-        class:compact={isCompact}
-        onclick={() => handleSelect(item.id)}
-        title={isCompact ? item.label : undefined}
+        class="rail-item compact"
+        class:active={activeNav === 'products'}
+        onclick={() => handleSelect('products')}
+        title="Produk & HPP"
       >
         <span class="rail-icon" aria-hidden="true">
-          {@render navIcon(item.id)}
+          <Package size={18} strokeWidth={activeNav === 'products' ? 2.1 : 1.85} />
         </span>
-        {#if !isCompact}
-          <span class="rail-label">{item.label}</span>
-        {/if}
       </button>
-    {/each}
+
+      <button
+        type="button"
+        class="rail-item compact"
+        class:active={activeNav === 'packages'}
+        onclick={() => handleSelect('packages')}
+        title="Paket & Bundle"
+      >
+        <span class="rail-icon" aria-hidden="true">
+          <Layers size={18} strokeWidth={activeNav === 'packages' ? 2.1 : 1.85} />
+        </span>
+      </button>
+    {:else}
+      <div class="rail-group">
+        <button
+          type="button"
+          class="rail-item rail-group-trigger"
+          aria-expanded={catalogOpen}
+          onclick={() => (catalogOpen = !catalogOpen)}
+        >
+          <span class="rail-icon" aria-hidden="true">
+            <ShoppingBag size={18} strokeWidth={1.85} />
+          </span>
+          <span class="rail-label">Katalog</span>
+          <span class="rail-chevron" aria-hidden="true">
+            {#if catalogOpen}
+              <ChevronUp size={15} strokeWidth={2} />
+            {:else}
+              <ChevronDown size={15} strokeWidth={2} />
+            {/if}
+          </span>
+        </button>
+
+        {#if catalogOpen}
+          <div class="rail-sublist">
+            <button
+              type="button"
+              class="rail-item rail-subitem"
+              class:active={activeNav === 'products'}
+              onclick={() => handleSelect('products')}
+            >
+              <span class="rail-icon" aria-hidden="true">
+                <Package size={16} strokeWidth={activeNav === 'products' ? 2.1 : 1.8} />
+              </span>
+              <span class="rail-label">Produk &amp; HPP</span>
+            </button>
+
+            <button
+              type="button"
+              class="rail-item rail-subitem"
+              class:active={activeNav === 'packages'}
+              onclick={() => handleSelect('packages')}
+            >
+              <span class="rail-icon" aria-hidden="true">
+                <Layers size={16} strokeWidth={activeNav === 'packages' ? 2.1 : 1.8} />
+              </span>
+              <span class="rail-label">Paket &amp; Bundle</span>
+            </button>
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    <button
+      type="button"
+      class="rail-item"
+      class:active={activeNav === 'vouchers'}
+      class:compact={isCompact}
+      onclick={() => handleSelect('vouchers')}
+      title={isCompact ? 'Voucher' : undefined}
+    >
+      <span class="rail-icon" aria-hidden="true">
+        <Ticket size={18} strokeWidth={activeNav === 'vouchers' ? 2.1 : 1.85} />
+      </span>
+      {#if !isCompact}
+        <span class="rail-label">Voucher</span>
+      {/if}
+    </button>
+
+    <button
+      type="button"
+      class="rail-item"
+      class:active={activeNav === 'outlets'}
+      class:compact={isCompact}
+      onclick={() => handleSelect('outlets')}
+      title={isCompact ? 'Cabang' : undefined}
+    >
+      <span class="rail-icon" aria-hidden="true">
+        <Store size={18} strokeWidth={activeNav === 'outlets' ? 2.1 : 1.85} />
+      </span>
+      {#if !isCompact}
+        <span class="rail-label">Cabang</span>
+      {/if}
+    </button>
   </nav>
 {/snippet}
 
@@ -92,7 +184,7 @@
       }}
       title={isCompact ? 'Keluar Akun' : undefined}
     >
-      <LogOut size={16} strokeWidth={1.9} />
+      <LogOut size={17} strokeWidth={1.85} />
       {#if !isCompact}
         <span>Keluar Akun</span>
       {/if}
@@ -100,16 +192,15 @@
   </div>
 {/snippet}
 
-<!-- Desktop Collapsible Rail -->
+<!-- Desktop Wise Clean Sidebar -->
 <aside class="desktop-sidebar" class:is-collapsed={collapsed} aria-label="Navigasi Utama">
   <div class="rail-brand-row" class:compact={collapsed}>
-    <div class="owner-pill">
-      <div class="owner-avatar bento-display" aria-hidden="true">KN</div>
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true">
+        <Coffee size={20} strokeWidth={2.3} />
+      </span>
       {#if !collapsed}
-        <div class="owner-meta">
-          <span class="brand-name bento-display">Kopi Nusantara</span>
-          <span class="brand-role">Budi Santoso • Owner</span>
-        </div>
+        <span class="brand-name bento-display">Kopi Nusantara</span>
       {/if}
     </div>
 
@@ -121,16 +212,12 @@
       title={collapsed ? 'Lebarkan sidebar' : 'Ciutkan sidebar'}
     >
       {#if collapsed}
-        <ChevronsRight size={16} strokeWidth={2} />
+        <ChevronsRight size={15} strokeWidth={2} />
       {:else}
-        <ChevronsLeft size={16} strokeWidth={2} />
+        <ChevronsLeft size={15} strokeWidth={2} />
       {/if}
     </button>
   </div>
-
-  {#if !collapsed}
-    <div class="rail-section-title">Menu Utama</div>
-  {/if}
 
   {@render navList(collapsed)}
   {@render workspaceFooter(collapsed)}
@@ -142,19 +229,17 @@
     <Drawer.Overlay class="vaul-overlay" />
     <Drawer.Content class="vaul-nav-drawer">
       <div class="mobile-drawer-head">
-        <div class="owner-pill">
-          <div class="owner-avatar bento-display" aria-hidden="true">KN</div>
-          <div class="owner-meta">
-            <Drawer.Title class="brand-name bento-display">Kopi Nusantara</Drawer.Title>
-            <Drawer.Description class="brand-role">Backoffice • Tenant Owner</Drawer.Description>
-          </div>
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">
+            <Coffee size={20} strokeWidth={2.3} />
+          </span>
+          <Drawer.Title class="brand-name bento-display">Kopi Nusantara</Drawer.Title>
         </div>
         <Drawer.Close class="drawer-close-btn" aria-label="Tutup navigasi">
           <X size={16} strokeWidth={2} />
         </Drawer.Close>
       </div>
 
-      <div class="rail-section-title">Navigasi Backoffice</div>
       {@render navList(false)}
       {@render workspaceFooter(false)}
     </Drawer.Content>
@@ -163,7 +248,7 @@
 
 <style>
   .desktop-sidebar {
-    width: 244px;
+    width: 248px;
     height: 100dvh;
     position: sticky;
     top: 0;
@@ -171,14 +256,14 @@
     border-right: 1px solid var(--ring);
     display: flex;
     flex-direction: column;
-    padding: 1.125rem 0.875rem;
+    padding: 1.6rem 1.05rem 1.25rem;
     flex-shrink: 0;
     transition: width var(--motion-base);
   }
 
   .desktop-sidebar.is-collapsed {
-    width: 78px;
-    padding: 1.125rem 0.625rem;
+    width: 76px;
+    padding: 1.6rem 0.65rem 1.25rem;
   }
 
   .rail-brand-row {
@@ -186,58 +271,37 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding-bottom: 1rem;
-    margin-bottom: 0.75rem;
-    border-bottom: 1px solid var(--ring);
+    padding: 0 0.55rem 1.65rem;
   }
 
   .rail-brand-row.compact {
     flex-direction: column;
-    gap: 0.625rem;
+    padding: 0 0 1.4rem;
+    gap: 0.65rem;
   }
 
-  .owner-pill {
-    display: flex;
+  .brand-lockup {
+    display: inline-flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.55rem;
     min-width: 0;
   }
 
-  .owner-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background-color: var(--brand-forest);
-    color: var(--brand-bright);
-    font-weight: 700;
-    font-size: var(--text-sm);
-    display: flex;
+  .brand-mark {
+    color: var(--brand-forest);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
 
-  .owner-meta {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
   :global(.brand-name) {
     margin: 0;
-    font-size: var(--text-body);
-    font-weight: 700;
-    color: var(--ink);
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  :global(.brand-role) {
-    margin: 0;
-    font-size: var(--text-2xs);
-    color: var(--ink-muted);
+    font-size: 1.025rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--brand-forest);
+    line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -246,9 +310,9 @@
   .collapse-toggle {
     width: 28px;
     height: 28px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--ring);
-    background-color: var(--surface);
+    border-radius: var(--radius-pill);
+    border: none;
+    background: transparent;
     color: var(--ink-muted);
     display: inline-flex;
     align-items: center;
@@ -259,35 +323,41 @@
   }
 
   .collapse-toggle:hover {
-    background-color: var(--surface-subtle);
+    background-color: var(--surface-hover);
     color: var(--ink);
-  }
-
-  .rail-section-title {
-    font-size: var(--text-2xs);
-    font-weight: 600;
-    color: var(--ink-muted);
-    padding: 0 0.5rem 0.5rem;
-    letter-spacing: 0.02em;
   }
 
   .rail-nav {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.3rem;
+  }
+
+  .rail-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .rail-sublist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-top: 0.05rem;
   }
 
   .rail-item {
     display: flex;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.85rem;
     width: 100%;
-    padding: 0.6rem 0.75rem;
-    border-radius: var(--radius-md);
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-pill);
     border: none;
     background: transparent;
     color: var(--ink-secondary);
-    font-size: var(--text-sm);
+    font-size: var(--text-body);
     font-weight: 500;
     text-align: left;
     cursor: pointer;
@@ -305,9 +375,16 @@
   }
 
   .rail-item.active {
-    background-color: var(--brand-tint);
+    background-color: var(--surface-hover);
     color: var(--brand-forest);
     font-weight: 600;
+  }
+
+  .rail-subitem {
+    min-height: 40px;
+    padding: 0.45rem 1rem 0.45rem 2.15rem;
+    font-size: var(--text-sm);
+    gap: 0.7rem;
   }
 
   .rail-icon {
@@ -319,31 +396,40 @@
   }
 
   .rail-label {
+    flex: 1;
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .rail-chevron {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink-muted);
+    flex-shrink: 0;
   }
 
   .rail-footer {
     margin-top: auto;
     display: flex;
     flex-direction: column;
-    padding-top: 1rem;
-    border-top: 1px solid var(--ring);
+    padding-top: 0.75rem;
   }
 
   .rail-logout-btn {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.85rem;
     width: 100%;
-    padding: 0.55rem 0.75rem;
-    border-radius: var(--radius-md);
+    min-height: 42px;
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-pill);
     border: none;
     background: transparent;
-    color: var(--ink-secondary);
+    color: var(--ink-muted);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
     transition: background-color var(--motion-fast), color var(--motion-fast);
   }
@@ -363,9 +449,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding-bottom: 1rem;
-    margin-bottom: 0.875rem;
-    border-bottom: 1px solid var(--ring);
+    padding: 0.35rem 0.45rem 1.4rem;
   }
 
   :global(.drawer-close-btn) {
