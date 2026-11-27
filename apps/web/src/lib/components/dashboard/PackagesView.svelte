@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PackageItem } from '../../types';
+  import type { PackageComponentItem, PackageItem, ProductItem } from '../../types';
   import { calculateMarginPercent, formatIDR } from '../../data/mock';
   import Button from '../atoms/Button.svelte';
   import Chip from '../atoms/Chip.svelte';
@@ -8,56 +8,99 @@
   import DataListRow from '../molecules/DataListRow.svelte';
   import MarginPreview from '../molecules/MarginPreview.svelte';
   import ActionDrawer from '../organisms/ActionDrawer.svelte';
-  import { Plus, Pencil } from '@lucide/svelte';
+  import { Plus, Pencil, Trash2 } from '@lucide/svelte';
 
   let {
     packages,
+    products = [],
     onSavePackage
   }: {
     packages: PackageItem[];
+    products?: ProductItem[];
     onSavePackage: (pkg: PackageItem) => void;
   } = $props();
 
   let drawerOpen = $state(false);
   let editingId = $state<string | null>(null);
   let formName = $state('');
-  let formItems = $state('');
-  let formCogs = $state(18000);
-  let formNormalPrice = $state(46000);
+  let formComponents = $state<PackageComponentItem[]>([]);
   let formBundlePrice = $state(38000);
+
+  const computedCogs = $derived(
+    formComponents.reduce((sum, comp) => {
+      const prod = products.find((p) => p.id === comp.productId);
+      return sum + (prod ? prod.cogs * Math.max(1, Number(comp.qty) || 1) : 0);
+    }, 0)
+  );
+
+  const computedNormalPrice = $derived(
+    formComponents.reduce((sum, comp) => {
+      const prod = products.find((p) => p.id === comp.productId);
+      return sum + (prod ? prod.price * Math.max(1, Number(comp.qty) || 1) : 0);
+    }, 0)
+  );
+
+  const computedItemsText = $derived(
+    formComponents
+      .map((comp) => {
+        const prod = products.find((p) => p.id === comp.productId);
+        if (!prod) return '';
+        return `${Math.max(1, Number(comp.qty) || 1)}x ${prod.name}`;
+      })
+      .filter(Boolean)
+      .join(' + ')
+  );
 
   function openCreate() {
     editingId = null;
     formName = '';
-    formItems = '';
-    formCogs = 18000;
-    formNormalPrice = 46000;
-    formBundlePrice = 38000;
+    formComponents = products[0] ? [{ productId: products[0].id, qty: 1 }] : [];
+    formBundlePrice = products[0] ? Math.max(0, products[0].price - 3000) : 38000;
     drawerOpen = true;
   }
 
   function openEdit(pkg: PackageItem) {
     editingId = pkg.id;
     formName = pkg.name;
-    formItems = pkg.items;
-    formCogs = pkg.cogs;
-    formNormalPrice = pkg.normalPrice;
+    if (pkg.components && pkg.components.length > 0) {
+      formComponents = pkg.components.map((c) => ({ ...c }));
+    } else if (products[0]) {
+      formComponents = [{ productId: products[0].id, qty: 1 }];
+    } else {
+      formComponents = [];
+    }
     formBundlePrice = pkg.bundlePrice;
     drawerOpen = true;
+  }
+
+  function addComponentRow() {
+    if (products.length === 0) return;
+    const unused = products.find((p) => !formComponents.some((c) => c.productId === p.id)) ?? products[0];
+    formComponents = [...formComponents, { productId: unused.id, qty: 1 }];
+  }
+
+  function removeComponentRow(index: number) {
+    if (formComponents.length <= 1) return;
+    formComponents = formComponents.filter((_, i) => i !== index);
   }
 
   function handleSave(e: SubmitEvent) {
     e.preventDefault();
     const name = formName.trim();
-    const items = formItems.trim();
-    if (!name || !items) return;
+    if (!name || formComponents.length === 0) return;
+
+    const normalizedComponents = formComponents.map((c) => ({
+      productId: c.productId,
+      qty: Math.max(1, Math.round(Number(c.qty) || 1))
+    }));
 
     onSavePackage({
       id: editingId ?? `pkg-${Date.now().toString(36)}`,
       name,
-      items,
-      cogs: Math.max(0, Math.round(Number(formCogs) || 0)),
-      normalPrice: Math.max(0, Math.round(Number(formNormalPrice) || 0)),
+      items: computedItemsText || name,
+      components: normalizedComponents,
+      cogs: computedCogs,
+      normalPrice: computedNormalPrice,
       bundlePrice: Math.max(0, Math.round(Number(formBundlePrice) || 0))
     });
     drawerOpen = false;
@@ -67,7 +110,7 @@
 <div class="packages-page">
   <PageHeader
     title="Paket & Bundle"
-    subtitle="Gabungkan beberapa item menjadi paket promo dengan kontrol total HPP."
+    subtitle="Gabungkan beberapa menu katalog menjadi paket promo dengan kalkulasi HPP otomatis."
   >
     {#snippet action()}
       <Button variant="primary" onclick={openCreate}>
@@ -145,7 +188,7 @@
 <ActionDrawer
   bind:open={drawerOpen}
   title={editingId ? 'Edit Paket Combo' : 'Buat Paket Combo Baru'}
-  subtitle="Pastikan harga paket tetap menjaga margin di atas total HPP bahan baku."
+  subtitle="Total HPP dan harga normal dihitung otomatis dari menu yang terhubung."
   onClose={() => (drawerOpen = false)}
 >
   <form onsubmit={handleSave} class="drawer-form">
@@ -157,23 +200,78 @@
       placeholder="Contoh: Paket Sore Nyantai"
     />
 
-    <InputField
-      id="pkg-items"
-      label="Isi Paket (Menu)"
-      bind:value={formItems}
-      required
-      placeholder="Contoh: Matcha Latte + Croissant"
-    />
+    <div class="section-box">
+      <div class="section-head">
+        <span class="bento-label">Komponen Menu Paket</span>
+        <Button variant="subtle" size="sm" onclick={addComponentRow}>
+          <Plus size={13} strokeWidth={2.2} />
+          <span>Tambah Menu</span>
+        </Button>
+      </div>
 
-    <div class="form-grid-3">
-      <InputField id="pkg-cogs" label="Total HPP (Rp)" type="number" min={0} step={500} tabular bind:value={formCogs} required />
-      <InputField id="pkg-normal" label="Harga Normal" type="number" min={0} step={500} tabular bind:value={formNormalPrice} required />
-      <InputField id="pkg-bundle" label="Harga Paket" type="number" min={0} step={500} tabular bind:value={formBundlePrice} required />
+      <div class="comp-list">
+        {#each formComponents as comp, idx (idx)}
+          <div class="comp-row">
+            <div class="bento-select-wrap comp-select-wrap">
+              <select
+                class="bento-select comp-select"
+                bind:value={comp.productId}
+                aria-label={`Menu komponen #${idx + 1}`}
+              >
+                {#each products as prod (prod.id)}
+                  <option value={prod.id}>{prod.name} ({formatIDR(prod.price)})</option>
+                {/each}
+              </select>
+            </div>
+
+            <input
+              type="number"
+              min={1}
+              class="bento-input bento-num comp-qty"
+              bind:value={comp.qty}
+              aria-label={`Jumlah komponen #${idx + 1}`}
+            />
+
+            {#if formComponents.length > 1}
+              <button
+                type="button"
+                class="remove-row-btn"
+                onclick={() => removeComponentRow(idx)}
+                aria-label="Hapus komponen"
+              >
+                <Trash2 size={14} strokeWidth={2} />
+              </button>
+            {/if}
+          </div>
+        {/each}
+      </div>
+
+      <div class="summary-strip">
+        <div class="summary-cell">
+          <span class="meta-sub">Total HPP</span>
+          <strong class="bento-num">{formatIDR(computedCogs)}</strong>
+        </div>
+        <div class="summary-cell">
+          <span class="meta-sub">Harga Normal</span>
+          <strong class="bento-num strike">{formatIDR(computedNormalPrice)}</strong>
+        </div>
+      </div>
     </div>
+
+    <InputField
+      id="pkg-bundle"
+      label="Harga Jual Paket (Rp)"
+      type="number"
+      min={0}
+      step={500}
+      tabular
+      bind:value={formBundlePrice}
+      required
+    />
 
     <MarginPreview
       label="Estimasi Margin Paket:"
-      value={calculateMarginPercent(Number(formBundlePrice), Number(formCogs))}
+      value={calculateMarginPercent(Number(formBundlePrice), computedCogs)}
     />
 
     <div class="drawer-actions">
@@ -215,15 +313,85 @@
     font-size: var(--text-xs);
   }
 
-  .form-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.875rem;
+  .section-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.875rem;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--ring);
   }
 
-  @media (max-width: 575px) {
-    .form-grid-3 {
-      grid-template-columns: 1fr;
-    }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .comp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .comp-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .comp-select-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .comp-select {
+    height: 38px;
+    font-size: var(--text-sm);
+    padding-right: 1.75rem;
+  }
+
+  .comp-qty {
+    width: 64px;
+    height: 38px;
+    padding: 0 0.5rem;
+    font-size: var(--text-sm);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .remove-row-btn {
+    width: 36px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--ring);
+    background-color: var(--surface);
+    color: var(--status-danger-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .remove-row-btn:hover {
+    background-color: var(--status-danger-bg);
+  }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--ring);
+  }
+
+  .summary-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    font-size: var(--text-sm);
   }
 </style>

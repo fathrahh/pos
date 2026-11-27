@@ -6,7 +6,7 @@ export interface RouteState {
   redirectUrl?: string;
 }
 
-const VALID_NAVS: NavSection[] = ['overview', 'products', 'packages', 'vouchers', 'outlets'];
+const VALID_NAVS: NavSection[] = ['overview', 'products', 'modifiers', 'packages', 'vouchers', 'outlets'];
 
 export function parseRoute(pathname: string, search: string = ''): RouteState {
   const cleanPath = pathname.replace(/^\/+|\/+$/g, '');

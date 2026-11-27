@@ -1,6 +1,22 @@
 <script lang="ts">
-  import type { FlowState, NavSection, OutletItem, PackageItem, ProductItem, VoucherItem } from './lib/types';
-  import { mockProducts, mockVouchers, mockPackages, mockOutlets } from './lib/data/mock';
+  import type {
+    CategoryItem,
+    FlowState,
+    ModifierGroup,
+    NavSection,
+    OutletItem,
+    PackageItem,
+    ProductItem,
+    VoucherItem
+  } from './lib/types';
+  import {
+    mockCategories,
+    mockModifierGroups,
+    mockProducts,
+    mockVouchers,
+    mockPackages,
+    mockOutlets
+  } from './lib/data/mock';
   import { parseRoute, buildPath } from './lib/router';
 
   import AuthScreen from './lib/components/auth/AuthScreen.svelte';
@@ -8,6 +24,7 @@
   import Topbar from './lib/components/organisms/Topbar.svelte';
   import OverviewView from './lib/components/dashboard/OverviewView.svelte';
   import ProductsView from './lib/components/dashboard/ProductsView.svelte';
+  import ModifiersView from './lib/components/dashboard/ModifiersView.svelte';
   import PackagesView from './lib/components/dashboard/PackagesView.svelte';
   import VouchersView from './lib/components/dashboard/VouchersView.svelte';
   import OutletsView from './lib/components/dashboard/OutletsView.svelte';
@@ -21,6 +38,8 @@
   let sidebarCollapsed = $state(false);
   let globalSearch = $state('');
 
+  let categories = $state<CategoryItem[]>([...mockCategories]);
+  let modifierGroups = $state<ModifierGroup[]>([...mockModifierGroups]);
   let products = $state<ProductItem[]>([...mockProducts]);
   let vouchers = $state<VoucherItem[]>([...mockVouchers]);
   let packages = $state<PackageItem[]>([...mockPackages]);
@@ -66,6 +85,41 @@
     } else {
       products = [item, ...products];
     }
+  }
+
+  function handleAddCategory(name: string): CategoryItem | null {
+    const clean = name.trim();
+    if (!clean) return null;
+    const existing = categories.find((c) => c.name.toLowerCase() === clean.toLowerCase());
+    if (existing) return existing;
+    const created: CategoryItem = {
+      id: `cat-${Date.now().toString(36)}`,
+      name: clean
+    };
+    categories = [...categories, created];
+    return created;
+  }
+
+  function handleSaveModifierGroup(group: ModifierGroup, assignedProductIds: string[]) {
+    const idx = modifierGroups.findIndex((g) => g.id === group.id);
+    if (idx >= 0) {
+      modifierGroups[idx] = group;
+    } else {
+      modifierGroups = [group, ...modifierGroups];
+    }
+
+    products = products.map((p) => {
+      const current = p.modifierGroupIds ?? [];
+      const shouldHave = assignedProductIds.includes(p.id);
+      const hasNow = current.includes(group.id);
+      if (shouldHave && !hasNow) {
+        return { ...p, modifierGroupIds: [...current, group.id] };
+      }
+      if (!shouldHave && hasNow) {
+        return { ...p, modifierGroupIds: current.filter((id) => id !== group.id) };
+      }
+      return p;
+    });
   }
 
   function handleSavePackage(pkg: PackageItem) {
@@ -138,9 +192,23 @@
               onNavigate={(section) => navigate('DASHBOARD', section)}
             />
           {:else if activeNav === 'products'}
-            <ProductsView {products} onSaveProduct={handleSaveProduct} />
+            <ProductsView
+              {products}
+              {categories}
+              {modifierGroups}
+              {outlets}
+              {selectedOutlet}
+              onSaveProduct={handleSaveProduct}
+              onAddCategory={handleAddCategory}
+            />
+          {:else if activeNav === 'modifiers'}
+            <ModifiersView
+              {modifierGroups}
+              {products}
+              onSaveModifierGroup={handleSaveModifierGroup}
+            />
           {:else if activeNav === 'packages'}
-            <PackagesView {packages} onSavePackage={handleSavePackage} />
+            <PackagesView {packages} {products} onSavePackage={handleSavePackage} />
           {:else if activeNav === 'vouchers'}
             <VouchersView
               {vouchers}

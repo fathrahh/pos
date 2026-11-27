@@ -109,7 +109,7 @@ Reusable components live in `apps/web/src/lib/components/`:
 - **`atoms/`**: `Button.svelte`, `Badge.svelte`, `Chip.svelte`, `InputField.svelte`, `ProgressBar.svelte`, `ProductThumb.svelte`
 - **`molecules/`**: `PageHeader.svelte`, `CardHeader.svelte`, `SearchInput.svelte`, `SegmentedControl.svelte`, `MetricCard.svelte`, `DataListRow.svelte`, `ImageUploadField.svelte`, `MarginPreview.svelte`
 - **`organisms/`**: `ActionDrawer.svelte` (`vaul-svelte`), `Sidebar.svelte` (`vaul-svelte`), `Topbar.svelte`, `HourlySalesChart.svelte`
-- **`dashboard/`**: `OverviewView.svelte`, `ProductsView.svelte`, `PackagesView.svelte`, `VouchersView.svelte`, `OutletsView.svelte`
+- **`dashboard/`**: `OverviewView.svelte`, `ProductsView.svelte`, `ModifiersView.svelte`, `PackagesView.svelte`, `VouchersView.svelte`, `OutletsView.svelte`
 - **`auth/`**: `AuthScreen.svelte`
 
 - **Structured 3-Tier Button & Control Hierarchy:**

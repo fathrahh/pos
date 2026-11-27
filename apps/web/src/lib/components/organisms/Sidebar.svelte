@@ -5,6 +5,7 @@
     Home,
     ShoppingBag,
     Package,
+    SlidersHorizontal,
     Layers,
     Ticket,
     Store,
@@ -34,7 +35,7 @@
   let catalogOpen = $state(true);
 
   $effect(() => {
-    if (activeNav === 'products' || activeNav === 'packages') {
+    if (activeNav === 'products' || activeNav === 'modifiers' || activeNav === 'packages') {
       catalogOpen = true;
     }
   });
@@ -73,6 +74,18 @@
       >
         <span class="rail-icon" aria-hidden="true">
           <Package size={18} strokeWidth={activeNav === 'products' ? 2.1 : 1.85} />
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="rail-item compact"
+        class:active={activeNav === 'modifiers'}
+        onclick={() => handleSelect('modifiers')}
+        title="Topping & Modifier"
+      >
+        <span class="rail-icon" aria-hidden="true">
+          <SlidersHorizontal size={18} strokeWidth={activeNav === 'modifiers' ? 2.1 : 1.85} />
         </span>
       </button>
 
@@ -120,6 +133,18 @@
                 <Package size={16} strokeWidth={activeNav === 'products' ? 2.1 : 1.8} />
               </span>
               <span class="rail-label">Produk &amp; HPP</span>
+            </button>
+
+            <button
+              type="button"
+              class="rail-item rail-subitem"
+              class:active={activeNav === 'modifiers'}
+              onclick={() => handleSelect('modifiers')}
+            >
+              <span class="rail-icon" aria-hidden="true">
+                <SlidersHorizontal size={16} strokeWidth={activeNav === 'modifiers' ? 2.1 : 1.8} />
+              </span>
+              <span class="rail-label">Topping &amp; Modifier</span>
             </button>
 
             <button

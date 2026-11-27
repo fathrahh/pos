@@ -6,6 +6,7 @@
   const navLabels: Record<NavSection, string> = {
     overview: 'Overview',
     products: 'Produk & HPP',
+    modifiers: 'Topping & Modifier',
     packages: 'Paket',
     vouchers: 'Voucher',
     outlets: 'Cabang'

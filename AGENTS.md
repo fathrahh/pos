@@ -111,11 +111,14 @@ services/api/
 
 ### Business Logic Guardrails:
 1. **Profit & COGS (HPP) Calculation:**
-   - Products have `cogs` (cost of goods sold / base cost) and `price` (retail price).
-   - Order items MUST freeze the snapshot of `cogs` and `unit_price` at the exact moment of sale. Never calculate historical profit using current master product costs.
-2. **Idempotent Transactions:**
+   - Products/variants have `cogs` (cost of goods sold / base cost) and `price` (retail price); modifier/topping options have `cogs` and `price_delta`.
+   - Order items MUST freeze the snapshot of `cogs` and `unit_price` (as well as selected modifier `cogs` and `price_delta`) at the exact moment of sale. Never calculate historical profit using current master product costs.
+2. **Product Catalog, Variants & Modifiers:**
+   - Toppings, add-ons, and customization choices (e.g., *Boba*, *Oat Milk*, *Less Sugar*) MUST be modeled as **Modifier Groups & Modifier Options** (`modifier_groups`, `modifier_options`) attached to products — NEVER as standalone main menu items unless also sold independently via explicit variant linking. See [`docs/product-catalog-architecture.md`](docs/product-catalog-architecture.md).
+   - Stock counts are tracked per outlet (`outlet_id`) rather than globally on master products.
+3. **Idempotent Transactions:**
    - Order creation endpoints MUST accept a client-generated `idempotency_key` (UUID) to prevent double billing on network retry.
-3. **Payment Extensibility:**
+4. **Payment Extensibility:**
    - Payment logic must implement a generic interface `PaymentProcessor`. Phase 1 implements `CashProcessor` and `ManualTransferProcessor`. Future QRIS/Payment Gateway integrations will implement the same interface.
 
 ---
